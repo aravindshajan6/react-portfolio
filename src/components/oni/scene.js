@@ -71,9 +71,9 @@ const VERT = /* glsl */ `
     pos.xy += n * (side < 0.0 ? -1.0 : 1.0) * cut * 0.6 + uSlash.zw * cut * 0.25 * (aRnd.x - 0.5);
 
     // the end: each point lets go at its own moment, turns into a character
-    // and drops. One in thirty becomes a glyph; the rest fall away as dust.
+    // and drops. About one in eighty becomes a glyph; the rest fall away as dust.
     float fd = clamp((uFall - aRnd.y * 0.5) / 0.5, 0.0, 1.0);
-    float isGlyph = step(aRnd.z, 0.034);
+    float isGlyph = step(aRnd.z, 0.012);
     vGlyph = isGlyph * smoothstep(0.0, 0.1, fd);
     vCell = floor(mod(aRnd.x * 97.0 + floor(uTime * (2.0 + aRnd.w * 6.0)) * step(0.001, fd), 32.0));
     pos.y -= fd * fd * (2.5 + aRnd.x * 9.0);
@@ -89,7 +89,7 @@ const VERT = /* glsl */ `
     // points start to fall
     vFade = max(max(mix(pickA(i0), pickA(i1), t), fly * uFly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
     // dust fades early; the characters last until they have landed
-    vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0 - smoothstep(0.82, 1.0, fd), isGlyph);
+    vFade *= mix((1.0 - smoothstep(0.0, 0.28, fd)) * 0.6, 1.0 - smoothstep(0.82, 1.0, fd), isGlyph);
   }
 `;
 

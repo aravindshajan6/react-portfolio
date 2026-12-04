@@ -2,7 +2,13 @@ import useReveal from '../hooks/useReveal';
 import { profile } from '../content';
 import CV from '../assets/resume.pdf';
 import { SectionTag } from './Sigil';
+import Decode from './Decode';
 import './about.css';
+
+const BIO =
+  "I'm Aravind, a full stack developer. These days most of my time goes into Python and automation — browser automation with Playwright and Selenium, scrapers and bots, APIs with FastAPI. The rest is MERN-stack work: I've built a loan platform for a bank, a live auction house, and a couple of football and streaming apps.";
+const OPEN =
+  "Right now I'm open to freelance work and full-time roles. If you're building something and need an extra pair of hands, mail me. I reply fast.";
 
 export default function About() {
   const revealRef = useReveal();
@@ -14,21 +20,12 @@ export default function About() {
           <SectionTag sigil="eye" index="01" className="reveal">
             Subject
           </SectionTag>
-          <h2 className="section__title reveal">About me</h2>
+          <Decode as="h2" className="section__title" text="About me" />
         </div>
 
         <div className="about__bio">
-          <p className="reveal">
-            I&apos;m Aravind, a full stack developer. These days most of my
-            time goes into Python and automation — browser automation with Playwright and
-            Selenium, scrapers and bots, APIs with FastAPI. The rest is MERN-stack work:
-            I&apos;ve built a loan platform for a bank, a live auction house, and a couple of
-            football and streaming apps.
-          </p>
-          <p className="reveal" style={{ '--reveal-delay': '0.1s' }}>
-            Right now I&apos;m open to freelance work and full-time roles. If you&apos;re building
-            something and need an extra pair of hands, mail me. I reply fast.
-          </p>
+          <Decode text={BIO} />
+          <Decode text={OPEN} />
 
           <dl className="about__facts bracketed reveal" style={{ '--reveal-delay': '0.15s' }}>
             <div>
