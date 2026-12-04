@@ -85,8 +85,9 @@ import{W as Fe,S as K,P as Ee,B as Ge,a as W,b as Le,V as z,c as X,d as Z,e as e
     // hidden while the footage shows; bright on the way into it and once the
     // points start to fall
     vFade = max(max(mix(pickA(i0), pickA(i1), t), fly * uFly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
-    // dust fades early; the characters last until they have landed
-    vFade *= mix((1.0 - smoothstep(0.0, 0.28, fd)) * 0.6, 1.0 - smoothstep(0.82, 1.0, fd), isGlyph);
+    // dust fades early; the characters fade before they reach the text below,
+    // where the ones that write it take over (Decode.jsx)
+    vFade *= mix((1.0 - smoothstep(0.0, 0.28, fd)) * 0.6, 1.0 - smoothstep(0.5, 0.8, fd), isGlyph);
   }
 `,Xe=`
   uniform float uAlpha;
