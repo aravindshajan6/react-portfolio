@@ -69,8 +69,8 @@ export const film = [
     id: 'reveal',
     label: 'Reveal',
     title: 'Then show the hand.',
-    body: 'Then it ships: a live auction house, a Valorant codex, a football scores app, and a loan platform for a bank.',
-    tags: ['Auctioneer', 'Valodex', 'Sportscast', 'Loan Management System'],
+    body: 'Then it ships: real products in front of real users, from client platforms and internal tools to side projects built for the fun of it.',
+    tags: ['Web apps', 'Automation', 'APIs', 'Dashboards'],
   },
 ];
 
