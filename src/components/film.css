@@ -16,6 +16,17 @@
   align-items: center;
 }
 
+.film__rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* thin out behind the copy so the text stays easy to read */
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.35) 38%, #000 62%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.35) 38%, #000 62%);
+}
+
 .film__canvas {
   position: absolute;
   inset: 0;

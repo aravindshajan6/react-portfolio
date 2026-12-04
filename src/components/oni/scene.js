@@ -127,6 +127,7 @@ const POST_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uAmt;
   uniform float uMono;
+  uniform float uTone;
   uniform float uInk;
   varying vec2 vUv;
 
@@ -166,6 +167,12 @@ const POST_FRAG = /* glsl */ `
     float gain = mix(1.45, 1.0, uInk);
     vec3 mono = vec3((lm + lg) * 0.5) * gain; // pure black and white
     vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
+
+    // grade: shadows sink into deep teal, highlights stay a cold near-white
+    float L = clamp(dot(col, vec3(0.3333)), 0.0, 1.0);
+    vec3 tone = mix(vec3(0.015, 0.05, 0.065), vec3(0.09, 0.33, 0.4), smoothstep(0.0, 0.5, L));
+    tone = mix(tone, vec3(0.82, 0.95, 0.97), smoothstep(0.42, 1.0, L));
+    col = mix(col, tone * min(1.0, max(mag.a, grn.a) * 4.0), uTone * (1.0 - uInk)); // nothing where the scene is empty
     float a = max(mag.a, grn.a);
 
     // corrupted blocks pick up a colour cast, only when colour is on
@@ -182,7 +189,7 @@ const POST_FRAG = /* glsl */ `
 
 /* 32 characters on an 8 × 4 grid, for the points to turn into at the end */
 function glyphAtlas() {
-  const chars = '01{}[]<>/=;:+*#$%&@!?_|~^xyfn\\ア';
+  const chars = '0101010101010101010101{}<>/=;:+#';
   const cell = 64;
   const c = document.createElement('canvas');
   c.width = cell * 8;
@@ -256,6 +263,55 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   group.add(points, streak);
   scene.add(group);
 
+  /* eyes: cold glows over the eye sockets of the two faces, drawn after the
+     glitch pass so they stay clean. [x, y] in the group's space per stage. */
+  const EYES = photos
+    ? {
+        2: [
+          [-0.69, 0.44],
+          [0.9, 0.44],
+        ],
+        3: [
+          [-0.58, 1.22],
+          [0.61, 1.22],
+        ],
+      }
+    : {};
+  const glowTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, 'rgba(120,240,255,0.9)');
+    g.addColorStop(0.5, 'rgba(40,190,220,0.25)');
+    g.addColorStop(1, 'rgba(0,120,160,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const glowGroup = new THREE.Group();
+  const glows = [];
+  Object.entries(EYES).forEach(([stage, eyes]) => {
+    eyes.forEach(([x, y]) => {
+      const m = new THREE.SpriteMaterial({
+        map: glowTex,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        transparent: true,
+        opacity: 0,
+      });
+      const sprite = new THREE.Sprite(m);
+      sprite.position.set(x, y, 0.15);
+      sprite.scale.set(0.62, 0.3, 1);
+      glowGroup.add(sprite);
+      glows.push({ stage: Number(stage), m });
+    });
+  });
+  const glowScene = new THREE.Scene();
+  glowScene.add(glowGroup);
+
   // offscreen target + fullscreen glitch quad
   const target = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false });
   const postUniforms = {
@@ -264,6 +320,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uTime: uniforms.uTime,
     uAmt: { value: 0 },
     uMono: { value: 1 },
+    uTone: { value: 1 },
     uInk: { value: 0 },
   };
   const postMat = new THREE.ShaderMaterial({
@@ -397,6 +454,21 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
+
+    if (glows.length) {
+      glowGroup.position.copy(group.position);
+      glowGroup.quaternion.copy(group.quaternion);
+      glowGroup.scale.copy(group.scale);
+      const flick = reduce ? 1 : 0.85 + 0.15 * Math.sin(uniforms.uTime.value * 3.1) * Math.sin(uniforms.uTime.value * 1.3);
+      const ink = uniforms.uInk.value;
+      glows.forEach((g) => {
+        const near = Math.max(0, 1 - Math.abs(u.value - g.stage) * 3);
+        g.m.opacity = near * (1 - Math.min(1, uniforms.uFall.value * 4)) * flick * (1 - ink * 0.6);
+      });
+      renderer.autoClear = false;
+      renderer.render(glowScene, camera);
+      renderer.autoClear = true;
+    }
     if (running) raf = requestAnimationFrame(tick);
   };
 
@@ -430,6 +502,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       streak.geometry.dispose();
       streakMat.dispose();
       uniforms.uGlyphs.value.dispose();
+      glowTex.dispose();
+      glows.forEach((g) => g.m.dispose());
       target.dispose();
       postMat.dispose();
       postQuad.geometry.dispose();

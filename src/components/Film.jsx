@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { film, profile } from '../content';
 import { scrollToSection } from '../lib/motion';
+import { createRain } from './oni/rain';
 import './film.css';
 
 const LAST = film.length - 1;
@@ -24,6 +25,7 @@ const stageAt = (progress) => {
 export default function Film() {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
+  const rainRef = useRef(null);
   const sceneRef = useRef(null);
   const [stage, setStage] = useState(0);
   const [ready, setReady] = useState(false);
@@ -38,6 +40,7 @@ export default function Film() {
     const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
     let scene = null;
     let disposed = false;
+    const rain = rainRef.current ? createRain(rainRef.current, { reduce }) : null;
 
     const onScroll = () => {
       const vh = window.innerHeight;
@@ -54,6 +57,7 @@ export default function Film() {
     };
     const onResize = () => {
       scene?.resize();
+      rain?.resize();
       onScroll();
     };
     const onMove = (e) => scene?.setPointer(e.clientX, e.clientY);
@@ -65,11 +69,19 @@ export default function Film() {
 
     // only render while the film is on screen
     const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) scene?.start();
-      else scene?.stop();
+      if (entry.isIntersecting) {
+        scene?.start();
+        rain?.start();
+      } else {
+        scene?.stop();
+        rain?.stop();
+      }
     });
 
-    const themeWatch = new MutationObserver(() => scene?.setLight(isLight()));
+    const themeWatch = new MutationObserver(() => {
+      scene?.setLight(isLight());
+      rain?.redraw();
+    });
 
     Promise.all([
       import('./oni/scene'),
@@ -108,6 +120,7 @@ export default function Film() {
       root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('pointerdown', onDown);
       scene?.dispose();
+      rain?.dispose();
       sceneRef.current = null;
     };
   }, []);
@@ -122,6 +135,7 @@ export default function Film() {
   return (
     <section className="film" id="home" ref={rootRef} style={{ '--stages': film.length }}>
       <div className="film__stage">
+        <canvas className="film__rain" ref={rainRef} aria-hidden="true" />
         <canvas className={`film__canvas${ready ? ' is-ready' : ''}`} ref={canvasRef} aria-hidden="true" />
 
         <div className="container film__inner">
