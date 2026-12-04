@@ -3,8 +3,10 @@
 .film {
   position: relative;
   z-index: 2; /* its falling characters land on the section below */
-  /* one screen per stage, plus 0.8 for the break-apart (FALL in Film.jsx) */
-  height: calc((var(--stages, 4) + 0.8) * 100vh);
+  /* a screen to start on, --pace screens of scroll per stage after that (more
+     scroll = slower footage), plus 0.8 for the break-apart (FALL in Film.jsx) */
+  --pace: 1.8;
+  height: calc((1 + (var(--stages, 4) - 1) * var(--pace) + 0.8) * 100vh);
 }
 
 .film__stage {
@@ -265,7 +267,7 @@
 .film__notes::before {
   content: '';
   position: absolute;
-  inset: -22% -30% -22% -40%;
+  inset: -22% -12% -22% -40%;
   z-index: -1;
   background: radial-gradient(closest-side, rgba(4, 5, 7, 0.9) 35%, rgba(4, 5, 7, 0.6) 65%, transparent);
   transform: translateZ(-60px);
@@ -326,10 +328,58 @@
   pointer-events: auto;
   animation: hit-in 2.4s steps(1, end) both;
 }
-.film__hit-btn {
+.film__hit .film__hit-btn {
+  --btn-bg: rgba(6, 7, 8, 0.42);
+  --btn-fg: #fff;
   position: relative;
   white-space: nowrap;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 34px rgba(255, 255, 255, 0.35);
+  /* made of the orb's own light: dark glass with a lit edge, the plasma
+     showing through, so it belongs to the picture instead of sitting on it */
+  background: rgba(6, 7, 8, 0.42);
+  -webkit-backdrop-filter: blur(5px) contrast(1.15);
+  backdrop-filter: blur(5px) contrast(1.15);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  padding: 0.95rem 1.7rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 0 22px rgba(255, 255, 255, 0.45),
+    0 0 70px rgba(255, 255, 255, 0.25),
+    inset 0 0 18px rgba(255, 255, 255, 0.22);
+  transition: background-color 0.3s ease, color 0.3s ease, text-shadow 0.3s ease, box-shadow 0.3s ease;
+}
+.film__hit .film__hit-btn:hover,
+.film__hit .film__hit-btn:focus-visible {
+  --btn-bg: #fff;
+  --btn-fg: #08090a;
+  background: #fff;
+  color: #08090a;
+  text-shadow: none;
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.75), 0 0 110px rgba(255, 255, 255, 0.4);
+}
+/* a halo that breathes with the orb behind the button */
+.film__hit-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26rem;
+  height: 26rem;
+  margin: -13rem 0 0 -13rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  pointer-events: none;
+}
+.film__hit.is-hit .film__hit-glow {
+  opacity: 1;
+  animation: hit-breathe 3.6s ease-in-out 1.6s infinite alternate;
+}
+@keyframes hit-breathe {
+  from { transform: scale(0.92); opacity: 0.75; }
+  to { transform: scale(1.06); opacity: 1; }
 }
 /* two offset ghosts of the label, which settle into it */
 .film__hit-btn::before,
@@ -339,7 +389,6 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: inherit;
   color: inherit;
   border-radius: inherit;
   opacity: 0;

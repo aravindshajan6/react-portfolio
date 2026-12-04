@@ -117,7 +117,7 @@ export default function Film() {
       const x = clamp(h.x, half, box.width - half);
       const y = clamp(h.y - box.top, 90, box.height - 60);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-      const at = scene.hitTime ?? 0.79;
+      const at = scene.hitTime ?? 0.9;
       const now = wasStruck ? h.playhead > at - 0.05 : h.playhead >= at;
       if (now !== wasStruck) {
         wasStruck = now;
@@ -254,6 +254,7 @@ export default function Film() {
 
         {!plain && (
           <div className={`film__hit${struck ? ' is-hit' : ''}`} ref={hitRef}>
+            <span className="film__hit-glow" aria-hidden="true" />
             <span className="film__hit-ring" aria-hidden="true" />
             <a
               href="#work"

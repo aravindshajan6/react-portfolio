@@ -50,7 +50,7 @@ const ramp = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 const plateFade = (x, y) =>
-  ramp(0.04, 0.34, x) * (1 - ramp(0.8, 0.93, x)) * ramp(0, 0.14, y) * (1 - ramp(0.86, 1, y));
+  ramp(0.0, 0.14, x) * (1 - ramp(0.8, 0.93, x)) * ramp(0, 0.14, y) * (1 - ramp(0.86, 1, y));
 
 async function samplePhoto(url, { width, detail = 1, gamma = 1 }) {
   const img = new Image();
@@ -100,9 +100,10 @@ export async function loadPhotos() {
       videoHd: filmVideoHd,
       first: firstFrame,
       last: lastFrame,
-      // where the thrown orb strikes the frame (u from the left, v from the
-      // top) and how far through the clip that happens
-      hit: { u: 0.215, v: 0.7, at: 0.79 },
+      // the clip ends with the thrown orb hanging in front of the viewer: where
+      // it comes to rest (u from the left, v from the top) and how far through
+      // the clip the button starts to form inside it
+      hit: { u: 0.24, v: 0.67, at: 0.9 },
     },
   };
 }

@@ -144,7 +144,7 @@ const PLATE_FRAG = /* glsl */ `
     // fades out on the left, under the copy, and softly at the other edges
     // (keep in step with plateFade in shapes.js)
     float top = 1.0 - vUv.y;
-    float edge = smoothstep(0.04, 0.34, vUv.x) * (1.0 - smoothstep(0.8, 0.93, vUv.x))
+    float edge = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.8, 0.93, vUv.x))
       * smoothstep(0.0, 0.14, top) * (1.0 - smoothstep(0.86, 1.0, top));
     float key = smoothstep(0.03, 0.14, max(c.r, max(c.g, c.b)));
     gl_FragColor = vec4(c * uGain, uOpacity * edge * key);
@@ -210,7 +210,10 @@ const POST_FRAG = /* glsl */ `
     float lm = lum(mag.rgb);
     float lg = lum(grn.rgb);
     float gain = mix(1.45, 1.0, uInk);
-    vec3 mono = vec3((lm + lg) * 0.5) * gain; // pure black and white
+    // pure black and white. Highlights roll off instead of clipping, so the
+    // orb keeps its plasma instead of burning out to a flat disc
+    float lv = (lm + lg) * 0.5;
+    vec3 mono = vec3(mix(1.22 * (1.0 - exp(-1.7 * lv)), lv * gain, uInk));
     vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
 
     // grade: shadows sink into deep teal, highlights stay a cold near-white
@@ -607,7 +610,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const [a, b] = film.copies;
       if (a && a.el.duration) {
         const last = Math.floor(a.el.duration * FPS) - 1;
-        film.pos += (state.scrub * last - film.pos) * Math.min(1, dt * 8);
+        film.pos += (state.scrub * last - film.pos) * Math.min(1, dt * 5.5);
         const lo = Math.min(last - 1, Math.max(0, Math.floor(film.pos)));
         film.copies.forEach((copy, i) => {
           const need = lo % 2 === i ? lo : lo + 1; // even frames on one copy, odd on the other
