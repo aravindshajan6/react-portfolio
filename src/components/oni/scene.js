@@ -143,13 +143,16 @@ const POST_FRAG = /* glsl */ `
     float lm = lum(mag.rgb);
     float lg = lum(grn.rgb);
     float gain = mix(1.75, 1.0, uInk);
-    vec3 mono = vec3(lm, lg, lm) * gain;
+    // the harder it tears, the less colour the split carries, so big tears
+    // stay silver instead of going neon
+    float sat = mix(0.9, 0.3, smoothstep(0.15, 0.7, uAmt));
+    vec3 mono = mix(vec3((lm + lg) * 0.5), vec3(lm, lg, lm), sat) * gain;
     vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
     float a = max(mag.a, grn.a);
 
     // corrupted blocks pick up a green or magenta cast
     vec3 tint = h2(blk + 7.0) > 0.5 ? vec3(0.45, 1.5, 0.6) : vec3(1.45, 0.5, 1.4);
-    col = mix(col, col * tint, bad * 0.8);
+    col = mix(col, col * tint, bad * 0.35);
 
     // scanlines + grain, only where there is something to show
     col *= 0.86 + 0.14 * sin(vUv.y * uRes.y * 1.7);
@@ -341,7 +344,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const cycle = (time * 0.23) % 1;
       const burst = cycle > 0.9 ? Math.sin(((cycle - 0.9) / 0.1) * Math.PI) : 0;
       const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
-      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.9);
+      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4);
     }
     postUniforms.uAmt.value = amt;
 
