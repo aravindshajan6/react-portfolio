@@ -255,3 +255,61 @@
   --text-dim: #8b9397;
   --border: #262b2e;
 }
+
+/* ── the copy stands off the footage ──────────────────────────
+   A soft black pool behind it, a headline with a carved edge and a cast
+   shadow, and a slight lean toward the pointer with the lines on separate
+   depths. */
+.film__inner {
+  perspective: 1100px;
+  perspective-origin: 12% 50%; /* over the copy, so depth does not push it sideways */
+}
+.film__notes {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(var(--tilt-x, 0) * 7deg)) rotateX(calc(var(--tilt-y, 0) * -5deg));
+  transition: transform 0.35s ease-out;
+}
+.film__notes::before {
+  content: '';
+  position: absolute;
+  inset: -22% -30% -22% -40%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(4, 5, 7, 0.9) 35%, rgba(4, 5, 7, 0.6) 65%, transparent);
+  transform: translateZ(-60px);
+  pointer-events: none;
+}
+.film__note {
+  transform-style: preserve-3d;
+}
+.film__title {
+  font-weight: 700;
+  color: #fff;
+  transform: translateZ(70px);
+  text-shadow:
+    0 0.012em 0 #c9cdd0,
+    0 0.024em 0 #a9aeb1,
+    0 0.036em 0 #898e92,
+    0 0.048em 0 #6a6f73,
+    0 0.06em 0 #4b5054,
+    0 0.072em 0 #2e3235,
+    0 0.16em 0.14em rgba(0, 0, 0, 0.9),
+    0 0.3em 0.6em rgba(0, 0, 0, 0.85);
+}
+.film__label,
+.film__tags {
+  transform: translateZ(20px);
+  color: #b4bbbf;
+  text-shadow: 0 1px 8px #000;
+}
+.film__label span {
+  color: #fff;
+}
+.film__body {
+  transform: translateZ(35px);
+  color: #e6eaec;
+  text-shadow: 0 1px 2px #000, 0 2px 14px rgba(0, 0, 0, 0.9);
+}
+.film__cta {
+  transform: translateZ(45px);
+}

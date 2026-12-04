@@ -64,8 +64,19 @@ export default function Film() {
       rain?.resize();
       onScroll();
     };
-    const onMove = (e) => scene?.setPointer(e.clientX, e.clientY);
-    const onLeave = () => scene?.clearPointer();
+    // the copy leans a few degrees toward the pointer (mouse only)
+    const tilts = !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const onMove = (e) => {
+      scene?.setPointer(e.clientX, e.clientY);
+      if (!tilts) return;
+      root.style.setProperty('--tilt-x', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+      root.style.setProperty('--tilt-y', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+    };
+    const onLeave = () => {
+      scene?.clearPointer();
+      root.style.setProperty('--tilt-x', 0);
+      root.style.setProperty('--tilt-y', 0);
+    };
     const onDown = (e) => {
       if (e.target.closest('a, button')) return;
       scene?.slash(e.clientX, e.clientY);
