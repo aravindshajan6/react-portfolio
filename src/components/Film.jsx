@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+import { film, profile } from '../content';
+import { scrollToSection } from '../lib/motion';
+import './film.css';
+
+const LAST = film.length - 1;
+const pad = (n) => String(n + 1).padStart(2, '0');
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* Scroll position → stage. Each stage holds for a while, then hands over, so
+   the shapes are fully formed most of the time and morph in short bursts. */
+const stageAt = (progress) => {
+  const s = clamp(progress, 0, 1) * LAST;
+  const i = Math.floor(s);
+  const f = clamp((s - i - 0.3) / 0.4, 0, 1);
+  return Math.min(LAST, i + f * f * (3 - 2 * f));
+};
+
+export default function Film() {
+  const rootRef = useRef(null);
+  const canvasRef = useRef(null);
+  const sceneRef = useRef(null);
+  const [stage, setStage] = useState(0);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const canvas = canvasRef.current;
+    if (!root || !canvas) return undefined;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobile = window.matchMedia('(max-width: 768px)').matches;
+    const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+    let scene = null;
+    let disposed = false;
+
+    const progress = () => {
+      const span = root.offsetHeight - window.innerHeight;
+      return span > 0 ? clamp((window.scrollY - root.offsetTop) / span, 0, 1) : 0;
+    };
+    const onScroll = () => {
+      const s = reduce ? LAST : stageAt(progress());
+      scene?.setStage(s);
+      setStage(reduce ? 0 : Math.round(s));
+    };
+    const onResize = () => {
+      scene?.resize();
+      onScroll();
+    };
+    const onMove = (e) => scene?.setPointer(e.clientX, e.clientY);
+    const onLeave = () => scene?.clearPointer();
+    const onDown = (e) => {
+      if (e.target.closest('a, button')) return;
+      scene?.slash(e.clientX, e.clientY);
+    };
+
+    // only render while the film is on screen
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) scene?.start();
+      else scene?.stop();
+    });
+
+    const themeWatch = new MutationObserver(() => scene?.setLight(isLight()));
+
+    import('./oni/scene')
+      .then(({ createOniScene }) => {
+        if (disposed) return;
+        try {
+          scene = createOniScene(canvas, { mobile, reduce, light: isLight() });
+        } catch (err) {
+          return; // no WebGL: the copy still reads fine on its own
+        }
+        sceneRef.current = scene;
+        onScroll();
+        io.observe(root);
+        themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        setReady(true);
+      })
+      .catch(() => {});
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
+    root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerleave', onLeave);
+    root.addEventListener('pointerdown', onDown);
+    onScroll();
+
+    return () => {
+      disposed = true;
+      io.disconnect();
+      themeWatch.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerleave', onLeave);
+      root.removeEventListener('pointerdown', onDown);
+      scene?.dispose();
+      sceneRef.current = null;
+    };
+  }, []);
+
+  const goTo = (index) => {
+    const root = rootRef.current;
+    if (!root) return;
+    const span = root.offsetHeight - window.innerHeight;
+    scrollToSection('home', root.offsetTop + (index / LAST) * span);
+  };
+
+  return (
+    <section className="film" id="home" ref={rootRef} style={{ '--stages': film.length }}>
+      <div className="film__stage">
+        <canvas className={`film__canvas${ready ? ' is-ready' : ''}`} ref={canvasRef} aria-hidden="true" />
+
+        <div className="container film__inner">
+          <h1 className="sr-only">
+            {profile.firstName} {profile.lastName} — {profile.role}
+          </h1>
+
+          <div className="film__notes">
+            {film.map((note, i) => (
+              <div
+                className={`film__note${i === stage ? ' is-on' : ''}`}
+                key={note.id}
+                aria-hidden={i !== stage}
+              >
+                <p className="film__label">
+                  {pad(i)} <span>{note.label}</span>
+                </p>
+                <h2 className="film__title">{note.title}</h2>
+                <p className="film__body">{note.body}</p>
+                <p className="film__tags">{note.tags.join(' · ')}</p>
+                {i === LAST && (
+                  <div className="film__cta">
+                    <a
+                      href="#work"
+                      className="btn"
+                      tabIndex={i === stage ? 0 : -1}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('work');
+                      }}
+                    >
+                      See the work
+                    </a>
+                    <a
+                      href={profile.github}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn--ghost"
+                      tabIndex={i === stage ? 0 : -1}
+                    >
+                      GitHub <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <nav className="film__rail" aria-label="Film stages">
+          {film.map((note, i) => (
+            <button
+              type="button"
+              key={note.id}
+              className={i === stage ? 'is-on' : ''}
+              aria-label={`${pad(i)} ${note.label}`}
+              aria-current={i === stage ? 'step' : undefined}
+              onClick={() => goTo(i)}
+            >
+              <span>{note.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <p className={`film__hint${stage === 0 ? ' is-on' : ''}`} aria-hidden="true">
+          Scroll to forge · click to strike
+        </p>
+
+        <a
+          className="film__skip"
+          href="#work"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection('work');
+          }}
+        >
+          Skip to the work
+        </a>
+      </div>
+    </section>
+  );
+}

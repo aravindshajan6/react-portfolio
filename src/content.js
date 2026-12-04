@@ -41,6 +41,39 @@ export const profile = {
   web3formsKey: 'a1797505-af81-454a-9bd3-71fda260b8a6',
 };
 
+// The hero film: four stages the particle scene moves through as you scroll.
+// (embers → katana → oni mask → mask with the katana behind it)
+export const film = [
+  {
+    id: 'sparks',
+    label: 'Sparks',
+    title: 'It starts as sparks.',
+    body: "I'm Aravind Shajan, a full stack developer from Kerala, India. Every project begins as scattered ideas; my job is turning them into something people use.",
+    tags: ['Kerala, India', 'Open to freelance and full-time'],
+  },
+  {
+    id: 'blade',
+    label: 'Blade',
+    title: 'Forge the blade.',
+    body: 'The sharp end is Python and automation: browser automation with Playwright and Selenium, scrapers and bots, and APIs in FastAPI and Node.',
+    tags: ['Python', 'Playwright', 'Selenium', 'FastAPI', 'Node.js'],
+  },
+  {
+    id: 'mask',
+    label: 'Mask',
+    title: 'Carve the mask.',
+    body: 'The face people meet is the front end: web apps in React and Next.js, with motion and 3D where it earns its place.',
+    tags: ['React', 'Next.js', 'Three.js', 'anime.js', 'Tailwind'],
+  },
+  {
+    id: 'cut',
+    label: 'Cut',
+    title: 'Make the cut.',
+    body: 'Then it ships: a live auction house, a Valorant codex, a football scores app, and a loan platform for a bank.',
+    tags: ['Auctioneer', 'Valodex', 'Sportscast', 'Loan Management System'],
+  },
+];
+
 // Grouped by what each tool gets used for. Shown in the Skills section and by
 // the terminal's `skills` command.
 export const skillGroups = [

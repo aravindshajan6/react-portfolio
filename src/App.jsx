@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ReactLenis } from 'lenis/react';
 
 import Nav from './components/Nav';
-import Hero from './components/Hero';
+import Film from './components/Film';
 import About from './components/About';
 import Skills from './components/Skills';
 import Work from './components/Work';
@@ -40,7 +40,7 @@ function App() {
       <Nav />
 
       <main>
-        <Hero />
+        <Film />
         <About />
         <Skills />
         <Work />

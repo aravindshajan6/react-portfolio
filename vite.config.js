@@ -14,8 +14,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          // three + r3f only load with the lazy hero scene
-          three: ['three', '@react-three/fiber', '@react-three/drei'],
+          // three only loads with the lazy hero scene
+          three: ['three'],
         },
       },
     },

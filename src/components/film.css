@@ -1,0 +1,200 @@
+/* ── HERO FILM — a pinned stage; scroll moves the scene through its chapters ── */
+
+.film {
+  position: relative;
+  height: calc(var(--stages, 4) * 100vh);
+}
+
+.film__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.film__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.film__canvas.is-ready {
+  opacity: 1;
+}
+
+.film__inner {
+  position: relative;
+  z-index: 1;
+  pointer-events: none; /* the scene underneath takes the pointer */
+}
+
+/* the notes share one grid cell and cross-fade */
+.film__notes {
+  display: grid;
+  max-width: 34rem;
+}
+
+.film__note {
+  grid-area: 1 / 1;
+  align-self: center;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s ease, transform 0.6s var(--ease-out-expo);
+  visibility: hidden;
+}
+.film__note.is-on {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition-delay: 0.15s;
+}
+.film__note.is-on a {
+  pointer-events: auto;
+}
+
+.film__label {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 1rem;
+}
+.film__label span {
+  color: var(--accent-2);
+  margin-left: 0.6em;
+}
+
+.film__title {
+  font-size: clamp(2.6rem, 7vw, 5.6rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  margin-bottom: 1.4rem;
+}
+
+.film__body {
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+  max-width: 30rem;
+  margin-bottom: 1rem;
+}
+
+.film__tags {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+.film__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1.8rem;
+}
+
+/* stage rail */
+.film__rail {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.film__rail button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+.film__rail button::after {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.3s var(--ease-out-expo);
+}
+.film__rail button span {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.film__rail button:hover span,
+.film__rail button:focus-visible span,
+.film__rail button.is-on span {
+  opacity: 1;
+}
+.film__rail button.is-on {
+  color: var(--text);
+}
+.film__rail button.is-on::after {
+  width: 30px;
+}
+
+.film__hint,
+.film__skip {
+  position: absolute;
+  bottom: 1.6rem;
+  z-index: 2;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.film__hint {
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  white-space: nowrap;
+}
+.film__hint.is-on {
+  opacity: 1;
+}
+.film__skip {
+  right: var(--gutter);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.film__skip:hover {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .film__stage {
+    align-items: flex-end;
+  }
+  .film__inner {
+    padding-bottom: 5.5rem;
+  }
+  .film__title {
+    margin-bottom: 1rem;
+  }
+  .film__rail {
+    top: 34%;
+  }
+  .film__hint {
+    display: none;
+  }
+  .film__skip {
+    left: var(--gutter);
+    right: auto;
+  }
+}
+
+/* no pinned film without motion: one screen, the finished piece, the intro copy */
+@media (prefers-reduced-motion: reduce) {
+  .film {
+    height: auto;
+  }
+  .film__rail,
+  .film__hint {
+    display: none;
+  }
+}
