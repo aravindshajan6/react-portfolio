@@ -344,7 +344,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     plate.visible = false;
     group.add(plate);
     // per copy: the element, its texture, the frame on show and the frame asked for
-    film = { still, pos: 0, copies: [] };
+    film = { still, pos: 0, copies: [], placed: false, seen: 1 };
 
     if (!reduce) {
       ['mapA', 'mapB'].forEach((slot) => {
@@ -472,7 +472,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
   resize();
 
-  const state = { lift: 0, lifted: -1, scrub: 0, fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
+  const state = { fresh: true, lift: 0, lifted: -1, scrub: 0, fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3();
@@ -511,7 +511,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   let raf = 0;
   let running = false;
   // skip: measuring windows to ignore (start-up, and just after a change)
-  const pace = { sum: 0, n: 0, skip: 2, ratio: renderer.getPixelRatio() };
+  const pace = { sum: 0, n: 0, skip: 5, slow: 0, ratio: renderer.getPixelRatio() };
   const clock = new THREE.Clock();
   const tick = () => {
     const raw = clock.getDelta();
@@ -529,12 +529,25 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
         pace.n = 0;
         if (pace.skip > 0) pace.skip -= 1;
         else if (avg > 0.023 && pace.ratio > 0.7) {
-          pace.ratio = Math.max(0.7, pace.ratio * 0.8);
-          renderer.setPixelRatio(pace.ratio);
-          resize();
-          pace.skip = 1;
-        }
+          // two slow stretches in a row, so one hitch while loading does not count
+          pace.slow += 1;
+          if (pace.slow >= 2) {
+            pace.slow = 0;
+            pace.ratio = Math.max(0.7, pace.ratio * 0.8);
+            renderer.setPixelRatio(pace.ratio);
+            resize();
+            pace.skip = 1;
+          }
+        } else pace.slow = 0;
       }
+    }
+
+    // the first frame starts where the page already is (a refresh half-way
+    // down must not replay the film from the top to catch up)
+    if (state.fresh) {
+      state.fresh = false;
+      uniforms.uStage.value = state.target;
+      uniforms.uFall.value = state.fall;
     }
 
     // ease toward the stage the scroll position asks for
@@ -611,6 +624,10 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const [a, b] = film.copies;
       if (a && a.el.duration) {
         const last = Math.floor(a.el.duration * FPS) - 1;
+        if (!film.placed) {
+          film.placed = true; // first time the clip's length is known: go straight there
+          film.pos = state.scrub * last;
+        }
         film.pos += (state.scrub * last - film.pos) * Math.min(1, dt * 5.5);
         const lo = Math.min(last - 1, Math.max(0, Math.floor(film.pos)));
         film.copies.forEach((copy, i) => {
@@ -627,7 +644,16 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
           mix = 1;
         }
         plate.material.uniforms.uMix.value = mix;
+        // until the clip shows a frame near the playhead, the plate holds the
+        // opening still: right at the start, wrong anywhere else, so keep it
+        // dark there and fade it in when the real frame arrives
+        const near = (c) => c.shown >= 0 && Math.abs(c.shown - film.pos) < 4;
+        const ok = film.pos < 3 || near(a) || near(b);
+        film.seen += ((ok ? 1 : 0) - film.seen) * Math.min(1, dt * (ok ? 5 : 30));
+      } else if (!reduce) {
+        film.seen = state.scrub < 0.02 ? 1 : 0;
       }
+      plate.material.uniforms.uOpacity.value *= film.seen;
     }
 
     if (glows.length) {
