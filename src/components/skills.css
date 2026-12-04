@@ -8,7 +8,74 @@
 }
 
 .skills__list {
+  margin-top: 1.6rem;
   border-top: 1px solid var(--border);
+}
+
+/* the kit: four cards, one per tool */
+.kit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kit__card {
+  padding: 1.5rem 1.5rem 1.4rem;
+  background: linear-gradient(160deg, var(--accent-soft), transparent 60%), var(--bg-elev);
+  border: 1px solid var(--border);
+  transition: border-color 0.3s ease, transform 0.3s var(--ease-out-expo);
+}
+.kit__card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  transform: translateY(-3px);
+}
+
+.kit__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.1rem;
+}
+.kit__top .sigil {
+  filter: drop-shadow(0 0 8px var(--accent-glow-strong));
+}
+.kit__no {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.kit__name {
+  font-size: 1.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.kit__blurb {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.kit__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+  list-style: none;
+}
+.kit__items li {
+  padding: 0.2rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .kit {
+    grid-template-columns: 1fr;
+  }
 }
 
 .skills__row {

@@ -3,6 +3,7 @@ import { animate, onScroll, scrambleText } from 'animejs';
 import useAnimeScope from '../hooks/useAnimeScope';
 import useReveal from '../hooks/useReveal';
 import { timeline, certifications } from '../content';
+import Sigil from './Sigil';
 import './journey.css';
 
 /* deterministic fake commit hash from a string */
@@ -82,6 +83,7 @@ export default function Journey() {
     <section className="section journey" id="journey" ref={ref}>
       <div className="container">
         <p className="section__index reveal">
+          <Sigil name="cam" />
           <span className="prompt">$</span> git log --graph --career
         </p>
         <h2 className="section__title reveal">

@@ -1,6 +1,7 @@
 import useReveal from '../hooks/useReveal';
 import { profile } from '../content';
 import CV from '../assets/resume.pdf';
+import { SectionTag } from './Sigil';
 import './about.css';
 
 export default function About() {
@@ -9,7 +10,12 @@ export default function About() {
   return (
     <section className="section about" id="about" ref={revealRef}>
       <div className="container about__grid">
-        <h2 className="section__title reveal">About me</h2>
+        <div>
+          <SectionTag sigil="eye" index="01" className="reveal">
+            Subject
+          </SectionTag>
+          <h2 className="section__title reveal">About me</h2>
+        </div>
 
         <div className="about__bio">
           <p className="reveal">
@@ -24,7 +30,7 @@ export default function About() {
             something and need an extra pair of hands, mail me. I reply fast.
           </p>
 
-          <dl className="about__facts reveal" style={{ '--reveal-delay': '0.15s' }}>
+          <dl className="about__facts bracketed reveal" style={{ '--reveal-delay': '0.15s' }}>
             <div>
               <dt>Based in</dt>
               <dd>{profile.location}</dd>

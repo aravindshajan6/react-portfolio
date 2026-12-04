@@ -3,6 +3,7 @@ import { animate, onScroll, stagger, utils } from 'animejs';
 import { navLinks } from '../content';
 import useAnimeScope from '../hooks/useAnimeScope';
 import { EVENTS, emit, scrollToSection } from '../lib/motion';
+import Sigil from './Sigil';
 import './nav.css';
 
 const THEME_KEY = 'theme-v2';
@@ -120,6 +121,7 @@ const Nav = () => {
     <div ref={rootRef}>
       <header className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
         <a href="#home" className="nav__logo" onClick={goTo('home')} aria-label="Back to top">
+          <Sigil name="eye" size={20} />
           Aravind Shajan
         </a>
 

@@ -3,6 +3,7 @@ import { ReactLenis } from 'lenis/react';
 
 import Nav from './components/Nav';
 import Film from './components/Film';
+import { Tripwire } from './components/Sigil';
 import About from './components/About';
 import Skills from './components/Skills';
 import Work from './components/Work';
@@ -42,9 +43,13 @@ function App() {
       <main>
         <Film />
         <About />
+        <Tripwire />
         <Skills />
+        <Tripwire />
         <Work />
+        <Tripwire />
         <Journey />
+        <Tripwire />
         <Contact />
       </main>
 

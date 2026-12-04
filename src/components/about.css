@@ -28,8 +28,8 @@
   flex-wrap: wrap;
   gap: 1.2rem 3rem;
   margin-top: 2.2rem;
-  padding-top: 1.6rem;
-  border-top: 1px solid var(--border);
+  padding: 1.3rem 1.5rem;
+  background: var(--accent-soft);
 }
 
 .about__facts dt {

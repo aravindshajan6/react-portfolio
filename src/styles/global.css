@@ -13,22 +13,24 @@
 /* ── tokens ──────────────────────────────────────────────── */
 :root {
   /* dark theme (default) */
-  --bg: #0a0a0f;
-  --bg-elev: #121218;
-  --bg-elev-2: #1a1a22;
-  --border: #26262e;
-  --text: #ededf2;
-  --text-dim: #8a8a94;
-  --accent: #7c6cff;
-  --accent-contrast: #0a0a0f;
-  --accent-soft: rgba(124, 108, 255, 0.14);
-  --accent-glow: rgba(124, 108, 255, 0.14);
-  --accent-glow-strong: rgba(124, 108, 255, 0.3);
+  --bg: #07090d;
+  --bg-elev: #0c1217;
+  --bg-elev-2: #121b22;
+  --border: #1c2a33;
+  --text: #e4eff2;
+  --text-dim: #7e9199;
+  /* cold cyan: the glow of the eyes in the hero */
+  --accent: #4fd8ec;
+  --accent-contrast: #04141a;
+  --accent-soft: rgba(79, 216, 236, 0.12);
+  --accent-glow: rgba(79, 216, 236, 0.12);
+  --accent-glow-strong: rgba(79, 216, 236, 0.3);
+  --trace: rgba(79, 216, 236, 0.045); /* faint circuit lines behind the page */
   --accent-2-glow: rgba(255, 140, 66, 0.25);
   /* amber — the terminal prompt and the hero screen */
   --accent-2: #ff8c42;
-  --scene-fog: #0a0a0f;
-  --scene-accent: #8b7dff;
+  --scene-fog: #07090d;
+  --scene-accent: #4fd8ec;
 
   /* type — a text face for reading, mono only where it is actually code */
   --font-display: 'IBM Plex Sans', system-ui, sans-serif;
@@ -52,21 +54,22 @@
 }
 
 [data-theme='light'] {
-  --bg: #f4f1ec;
+  --bg: #eef2f2;
   --bg-elev: #ffffff;
-  --bg-elev-2: #eceae2;
-  --border: #ddd8cf;
-  --text: #111114;
-  --text-dim: #5c5c64;
-  --accent: #5a4bdb;
-  --accent-contrast: #f4f1ec;
-  --accent-soft: rgba(90, 75, 219, 0.12);
-  --accent-glow: rgba(90, 75, 219, 0.12);
-  --accent-glow-strong: rgba(90, 75, 219, 0.24);
+  --bg-elev-2: #e2e9ea;
+  --border: #cfdadc;
+  --text: #0c1518;
+  --text-dim: #52656b;
+  --accent: #0b7d90;
+  --accent-contrast: #f2f8f9;
+  --accent-soft: rgba(11, 125, 144, 0.1);
+  --accent-glow: rgba(11, 125, 144, 0.1);
+  --accent-glow-strong: rgba(11, 125, 144, 0.24);
+  --trace: rgba(11, 125, 144, 0.06);
   --accent-2-glow: rgba(217, 102, 15, 0.22);
   --accent-2: #d9660f;
-  --scene-fog: #f4f1ec;
-  --scene-accent: #9488ff;
+  --scene-fog: #eef2f2;
+  --scene-accent: #0b7d90;
   color-scheme: light;
 }
 
@@ -188,8 +191,11 @@ h1, h2, h3, h4 {
   color: var(--btn-fg);
   background: var(--btn-bg);
   border: 1px solid var(--btn-bg);
-  border-radius: 8px;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  border-radius: 3px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.btn:hover {
+  box-shadow: 0 0 0 1px var(--accent-glow-strong), 0 0 22px var(--accent-glow);
 }
 .btn:hover {
   --btn-bg: color-mix(in srgb, var(--accent) 85%, var(--text));
@@ -201,7 +207,8 @@ h1, h2, h3, h4 {
 }
 .btn--ghost:hover {
   --btn-bg: transparent;
-  border-color: var(--text-dim);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* ── misc ────────────────────────────────────────────────── */
@@ -359,4 +366,120 @@ h1, h2, h3, h4 {
   border-radius: 11px 11px 0 0;
   pointer-events: none;
   z-index: 3;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   Site theme: surveillance kit. Cold cyan on near-black, faint
+   circuit lines, tool icons as section markers, viewfinder
+   brackets on panels, tripwires between sections.
+   ════════════════════════════════════════════════════════════ */
+
+/* faint vertical traces behind everything */
+body {
+  background-image: linear-gradient(90deg, var(--trace) 1px, transparent 1px);
+  background-size: 140px 100%;
+  background-position: center top;
+}
+
+.sigil {
+  flex: none;
+  color: var(--accent);
+}
+
+/* icon · number · name, above a section heading */
+.section__tag {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.section__tag-no {
+  color: var(--accent);
+}
+.section__tag::after {
+  content: '';
+  height: 1px;
+  width: clamp(2rem, 6vw, 5rem);
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+.section__index .sigil {
+  margin-right: -0.3rem;
+}
+
+/* viewfinder corners on a panel */
+.bracketed {
+  position: relative;
+}
+.bracketed::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --b: var(--accent);
+  --l: 14px;
+  background:
+    linear-gradient(var(--b), var(--b)) top left / var(--l) 1px,
+    linear-gradient(var(--b), var(--b)) top left / 1px var(--l),
+    linear-gradient(var(--b), var(--b)) top right / var(--l) 1px,
+    linear-gradient(var(--b), var(--b)) top right / 1px var(--l),
+    linear-gradient(var(--b), var(--b)) bottom left / var(--l) 1px,
+    linear-gradient(var(--b), var(--b)) bottom left / 1px var(--l),
+    linear-gradient(var(--b), var(--b)) bottom right / var(--l) 1px,
+    linear-gradient(var(--b), var(--b)) bottom right / 1px var(--l);
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  transition: opacity 0.3s ease, inset 0.3s var(--ease-out-expo);
+}
+.bracketed:hover::before {
+  opacity: 1;
+  inset: -4px;
+}
+
+/* a wire strung between sections, with a pulse running along it */
+.tripwire {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 0;
+}
+.tripwire__node {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--accent);
+  transform: rotate(45deg);
+  opacity: 0.8;
+}
+.tripwire__line {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--accent-glow-strong), var(--border) 20%, var(--border) 80%, var(--accent-glow-strong));
+}
+.tripwire__line::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 90px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: tripwire-pulse 5.5s linear infinite;
+}
+@keyframes tripwire-pulse {
+  from { transform: translateX(-90px); }
+  to { transform: translateX(100vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tripwire__line::after { animation: none; opacity: 0; }
+}
+
+/* links in running text pick up the accent on hover */
+.section a:not(.btn):hover {
+  color: var(--accent);
 }

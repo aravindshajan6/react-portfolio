@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { animate } from 'animejs';
 import useReveal from '../hooks/useReveal';
 import { profile } from '../content';
+import { SectionTag } from './Sigil';
 import './contact.css';
 
 const socials = [
@@ -77,6 +78,9 @@ export default function Contact() {
   return (
     <section className="section contact" id="contact" ref={ref}>
       <div className="container">
+        <SectionTag sigil="signal" index="05" className="reveal">
+          Open channel
+        </SectionTag>
         <h2 className="section__title reveal">Get in touch</h2>
         <div className="contact__grid">
           <div className="contact__info">
@@ -112,7 +116,7 @@ export default function Contact() {
           </div>
 
           <form
-            className="contact__form reveal"
+            className="contact__form bracketed reveal"
             onSubmit={onSubmit}
             style={{ '--reveal-delay': '0.15s' }}
           >

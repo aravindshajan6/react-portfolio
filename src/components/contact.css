@@ -165,3 +165,9 @@
   --btn-bg: color-mix(in srgb, var(--accent) 35%, var(--bg-elev-2));
   --btn-fg: var(--text);
 }
+
+/* the form sits in a viewfinder panel */
+.contact__form.bracketed {
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  background: linear-gradient(160deg, var(--accent-soft), transparent 70%);
+}

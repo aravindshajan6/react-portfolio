@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { animate, createAnimatable, onScroll, stagger, utils } from 'animejs';
 import { projects } from '../content';
 import useAnimeScope from '../hooks/useAnimeScope';
+import Sigil from './Sigil';
 import './work.css';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -188,7 +189,10 @@ export default function Work() {
     <section className="section work" id="work" ref={rootRef}>
       <div className="work__stage">
         <div className="container work__head">
-          <p className="section__index"><span className="prompt">$</span> git log --oneline ./work</p>
+          <p className="section__index">
+            <Sigil name="wire" />
+            <span className="prompt">$</span> git log --oneline ./work
+          </p>
           <h2 className="section__title">
             THINGS I&apos;VE <span className="stroke">BUILT</span>
           </h2>

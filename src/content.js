@@ -77,10 +77,35 @@ export const film = [
 // Grouped by what each tool gets used for. Shown in the Skills section and by
 // the terminal's `skills` command.
 export const skillGroups = [
-  { id: 'frontend', label: 'Front end', items: ['JavaScript', 'React', 'Next.js', 'HTML & CSS', 'Tailwind'] },
-  { id: 'backend', label: 'Back end and APIs', items: ['Node.js', 'Express', 'Python', 'FastAPI'] },
-  { id: 'database', label: 'Databases', items: ['MongoDB', 'MySQL'] },
-  { id: 'automation', label: 'Browser automation', items: ['Playwright', 'Selenium'] },
+  // the four with a `sigil` are shown as the kit cards; the rest as plain rows
+  {
+    id: 'automation',
+    label: 'Browser automation',
+    sigil: 'wire',
+    blurb: 'Tripwires across the web: scripts that wait, watch and act the moment something changes.',
+    items: ['Playwright', 'Selenium'],
+  },
+  {
+    id: 'backend',
+    label: 'Back end and APIs',
+    sigil: 'cage',
+    blurb: 'The structure that holds it together: services, auth and the rules data has to follow.',
+    items: ['Node.js', 'Express', 'Python', 'FastAPI'],
+  },
+  {
+    id: 'frontend',
+    label: 'Front end',
+    sigil: 'cam',
+    blurb: 'The view people actually get: fast, responsive interfaces with motion where it helps.',
+    items: ['JavaScript', 'React', 'Next.js', 'HTML & CSS', 'Tailwind'],
+  },
+  {
+    id: 'database',
+    label: 'Databases',
+    sigil: 'eye',
+    blurb: 'Where everything known is kept, modelled so the right answer is quick to find.',
+    items: ['MongoDB', 'MySQL'],
+  },
   { id: 'tools', label: 'Tools', items: ['Git & GitHub', 'Azure DevOps'] },
   { id: 'other', label: 'Also worked with', items: ['Solidity'] },
 ];
