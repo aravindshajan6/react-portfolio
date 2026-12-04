@@ -220,3 +220,23 @@
     mask-image: linear-gradient(180deg, #000 0%, #000 40%, rgba(0, 0, 0, 0.5) 60%);
   }
 }
+
+/* The film is a dark stage even in the light theme: the artwork is painted
+   for black and turns to ink blots on a pale page. Same values as the dark
+   tokens in global.css. */
+[data-theme='light'] .film {
+  --bg: #07090d;
+  --bg-elev: #0c1217;
+  --bg-elev-2: #121b22;
+  --border: #1c2a33;
+  --text: #e4eff2;
+  --text-dim: #7e9199;
+  --accent: #4fd8ec;
+  --accent-contrast: #04141a;
+  --accent-soft: rgba(79, 216, 236, 0.12);
+  --accent-glow: rgba(79, 216, 236, 0.12);
+  --accent-glow-strong: rgba(79, 216, 236, 0.3);
+  --accent-2: #ff8c42;
+  background: var(--bg);
+  color: var(--text);
+}

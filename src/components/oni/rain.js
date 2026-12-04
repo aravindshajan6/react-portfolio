@@ -15,7 +15,7 @@ export function createRain(canvas, { reduce = false } = {}) {
   let last = 0;
   let running = false;
 
-  const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+  const isLight = () => false; // the film stays dark in both themes
 
   const build = () => {
     cols = [];

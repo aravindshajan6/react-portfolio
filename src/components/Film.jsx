@@ -37,7 +37,8 @@ export default function Film() {
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mobile = window.matchMedia('(max-width: 768px)').matches;
-    const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+    // the film is a dark stage in both themes: the artwork is painted for black
+    const isLight = () => false;
     let scene = null;
     let disposed = false;
     const rain = rainRef.current ? createRain(rainRef.current, { reduce }) : null;

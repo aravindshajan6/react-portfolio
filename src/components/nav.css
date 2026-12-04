@@ -20,6 +20,15 @@
   padding-block: 0.8rem;
 }
 
+/* the hero stays dark in the light theme, so the bar needs its own backing
+   from the very top of the page */
+[data-theme='light'] .nav {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom-color: var(--border);
+}
+
 .nav__logo {
   display: inline-flex;
   align-items: center;
