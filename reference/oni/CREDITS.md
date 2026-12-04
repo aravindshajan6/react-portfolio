@@ -1,11 +1,17 @@
 # Hero film source images
 
-## Face and figure
+## Illustration and footage
 
 `src/assets/cypher/chitandart-cypher.jpg`: illustration by chitandart, used
 with the artist's permission (confirmed by the site owner, 2026-12-04).
-`src/assets/oni/piece.webp`, `face.webp` and `figure.webp` are crops of it with the
-background removed.
+
+`src/assets/cypher/gemini_generated_video_bf7d2363.mp4`: a 10 s animation of
+that illustration, generated with Gemini by the site owner. The site uses
+two silent clips cut from it, each made to loop by playing forward then
+backward, plus the frame each opens on:
+
+- `src/assets/oni/rings.mp4` / `rings.webp`: 0.3–4.3 s (the piece and its rings)
+- `src/assets/oni/burst.mp4` / `burst.webp`: 5.0–10.0 s once, then 7.5–10.0 s looping
 
 ## Museum photographs
 

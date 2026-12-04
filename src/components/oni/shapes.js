@@ -1,6 +1,7 @@
-import faceUrl from '../../assets/oni/face.webp';
-import figureUrl from '../../assets/oni/figure.webp';
-import pieceUrl from '../../assets/oni/piece.webp';
+import ringsStill from '../../assets/oni/rings.webp';
+import burstStill from '../../assets/oni/burst.webp';
+import ringsVideo from '../../assets/oni/rings.mp4';
+import burstVideo from '../../assets/oni/burst.mp4';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
    canvas (a cut-out museum photo, or a drawing as the fallback) and its
@@ -35,25 +36,46 @@ function rasterise(w, h, draw) {
   return out;
 }
 
-/* ── source images ────────────────────────────────────────────
-   The chess piece, face and figure are crops
-   of an illustration used with the artist's permission (see reference/oni/
-   CREDITS.md). Each is sampled the same way as the drawn shapes. */
-async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
+/* ── source footage ───────────────────────────────────────────
+   Two clips cut from an animation of the illustration (see reference/oni/
+   CREDITS.md), and the frame each one opens on. The frames are sampled into
+   points the same way as the drawn shapes; the clips play over them. */
+
+// the part of the frame that holds the hat and eyes: [left, top, right, bottom]
+const FULL = [0, 0, 1, 1];
+const FACE = [0.15, 0, 0.85, 0.7];
+
+/* How much of the footage shows at a point of the frame (x from the left, y
+   from the top, both 0–1): it fades out on the left, under the copy, and
+   softly at the other edges. Keep in step with PLATE_FRAG in scene.js. */
+const ramp = (a, b, v) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const plateFade = (x, y) =>
+  ramp(0.04, 0.34, x) * (1 - ramp(0.8, 0.93, x)) * ramp(0, 0.14, y) * (1 - ramp(0.86, 1, y));
+
+async function samplePhoto(url, { width, crop = FULL, detail = 1, gamma = 1 }) {
   const img = new Image();
   img.src = url;
   await img.decode();
-  const ratio = img.naturalWidth / img.naturalHeight;
+  const sx = crop[0] * img.naturalWidth;
+  const sy = crop[1] * img.naturalHeight;
+  const sw = (crop[2] - crop[0]) * img.naturalWidth;
+  const sh = (crop[3] - crop[1]) * img.naturalHeight;
   // sampled `detail` times finer than its nominal size, then scaled back
-  const h = Math.round((height || width / ratio) * detail);
-  const w = Math.round((width || height * ratio) * detail);
-  const flat = rasterise(w, h, (ctx) => ctx.drawImage(img, -w / 2, -h / 2, w, h));
-  for (let k = 0; k < flat.length; k += 5) {
-    flat[k] /= detail;
-    flat[k + 1] /= detail;
+  const w = Math.round(width * detail);
+  const h = Math.round((width * detail * sh) / sw);
+  const all = rasterise(w, h, (ctx) => ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h));
+  // the footage sits on black: drop the dark pixels, and thin the points out
+  // where the plate itself fades
+  const flat = [];
+  for (let k = 0; k < all.length; k += 5) {
+    if (Math.max(all[k + 2], all[k + 3], all[k + 4]) < 0.13) continue;
+    if (Math.random() > plateFade(all[k] / w + 0.5, 0.5 - all[k + 1] / h)) continue;
+    flat.push(all[k] / detail, all[k + 1] / detail, all[k + 2], all[k + 3], all[k + 4]);
   }
-  // stretch levels between the 6th and 99.5th percentile; `gamma` above 1
-  // deepens the shadows, which black lacquer needs to keep its carving
+  // stretch levels between the 6th and 99.5th percentile
   const lum = [];
   for (let k = 0; k < flat.length; k += 5) lum.push(Math.max(flat[k + 2], flat[k + 3], flat[k + 4]));
   lum.sort((a, b) => a - b);
@@ -68,13 +90,23 @@ async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
 }
 
 export async function loadPhotos() {
-  // the painting is dark, so both crops get their shadows lifted
-  const [face, figure, piece] = await Promise.all([
-    samplePhoto(faceUrl, { width: 520, detail: 2, gamma: 0.45 }),
-    samplePhoto(figureUrl, { width: 520, detail: 2, gamma: 0.45 }),
-    samplePhoto(pieceUrl, { width: 520, detail: 2, gamma: 0.6 }),
+  const [rings, face, burst] = await Promise.all([
+    samplePhoto(ringsStill, { width: 520, detail: 2, gamma: 0.7 }),
+    samplePhoto(ringsStill, { width: 520, detail: 2, gamma: 0.7, crop: FACE }),
+    samplePhoto(burstStill, { width: 520, detail: 2, gamma: 0.7 }),
   ]);
-  return { face, figure, piece, urls: { face: faceUrl, figure: figureUrl, piece: pieceUrl } };
+  return {
+    rings,
+    face,
+    burst,
+    // what the scene shows over the points at each stage. `loopFrom`: the clip
+    // plays through once, then loops from this time (seconds) to its end.
+    plates: [
+      { stage: 1, still: ringsStill, video: ringsVideo, crop: FULL },
+      { stage: 2, still: ringsStill, video: ringsVideo, crop: FACE },
+      { stage: 3, still: burstStill, video: burstVideo, crop: FULL, loopFrom: 2.5 },
+    ],
+  };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -276,6 +308,10 @@ const EMBER = [
   [1.0, 0.82, 0.45],
 ];
 
+// scale that makes a 520 px wide sample as wide as the scene's video plates
+export const PLATE_WIDTH = 9.6;
+const PLATE = PLATE_WIDTH / 5.2;
+
 export function buildStages(count, photos = null, rand = Math.random) {
   const mask = rasterise(360, 520, drawMask);
   const katana = rasterise(1040, 150, drawKatana);
@@ -366,15 +402,15 @@ export function buildStages(count, photos = null, rand = Math.random) {
     col[0].set(EMBER[(rand() * EMBER.length) | 0], i * 3);
 
     // 1 — the chess piece in the hand (the katana, when drawn)
-    if (photos) putPhoto(1, i, photos.piece, 0.85, 0, 0, 0, 0.25, 0.1);
+    if (photos) putPhoto(1, i, photos.rings, PLATE, 0, 0, 0, 0.15, 0.05);
     else putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
 
     // 2 — the mask alone
-    if (photos) putPhoto(2, i, photos.face, 1.2, 0, 0, 0, 0.25, 0.2);
+    if (photos) putPhoto(2, i, photos.face, PLATE, 0, 0, 0, 0.15, 0.05);
     else putMask(2, i, 0.86);
 
     // 3 — mask in front, katana crossing behind it
-    if (photos) putPhoto(3, i, photos.figure, 1.0, 0, 0, 0, 0.25, 0.2);
+    if (photos) putPhoto(3, i, photos.burst, PLATE, 0, 0, 0, 0.15, 0.05);
     else if (i % 10 < 7) putMask(3, i, 0.8);
     else putKatana(3, i, 0.66, 0.72, 0.1, -0.1, -0.9, 0.8);
   }

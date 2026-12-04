@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildStages } from './shapes';
+import { buildStages, PLATE_WIDTH } from './shapes';
 
 const VERT = /* glsl */ `
   uniform float uTime;
@@ -84,7 +84,9 @@ const VERT = /* glsl */ `
     float twinkle = 1.0 - ember * (0.45 + 0.45 * sin(uTime * (0.8 + aRnd.y) + aRnd.x * 6.28));
     // only a third of the sparks are lit; the rest appear as they fly into a shape
     float lit = mix(1.0, step(aRnd.w, uLit), ember);
-    vFade = mix(pickA(i0), pickA(i1), t) * twinkle * lit;
+    // dim where a stage holds (the footage shows there), bright while travelling
+    // between shapes and once the points start to fall
+    vFade = max(max(mix(pickA(i0), pickA(i1), t), fly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
     vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0, isGlyph);
   }
 `;
@@ -107,6 +109,35 @@ const FRAG = /* glsl */ `
     vec3 col = mix(vCol, vec3(0.5) + vCol * 0.5, vGlyph);
     col = mix(col, col * col * 0.62, uInk);
     gl_FragColor = vec4(col, a);
+  }
+`;
+
+/* ── footage plate: a frame or clip, cropped, keyed off its black background
+   and faded out at its edges so it has no visible border ── */
+const PLATE_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const PLATE_FRAG = /* glsl */ `
+  uniform sampler2D map;
+  uniform float uOpacity;
+  uniform float uGain;
+  uniform vec4 uCrop; // left, top, right, bottom of the frame
+  varying vec2 vUv;
+  void main() {
+    vec2 uv = vec2(mix(uCrop.x, uCrop.z, vUv.x), 1.0 - mix(uCrop.y, uCrop.w, 1.0 - vUv.y));
+    vec3 c = texture2D(map, uv).rgb;
+    // fades out on the left, under the copy, and softly at the other edges
+    // (keep in step with plateFade in shapes.js)
+    float top = 1.0 - vUv.y;
+    float edge = smoothstep(0.04, 0.34, vUv.x) * (1.0 - smoothstep(0.8, 0.93, vUv.x))
+      * smoothstep(0.0, 0.14, top) * (1.0 - smoothstep(0.86, 1.0, top));
+    float key = smoothstep(0.03, 0.14, max(c.r, max(c.g, c.b)));
+    gl_FragColor = vec4(c * uGain, uOpacity * edge * key);
   }
 `;
 
@@ -240,7 +271,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uSlash: { value: new THREE.Vector4(0, 0, 1, 0) },
     uSlashT: { value: 0 },
     // where the artwork itself is shown, the points sit back as a shimmer over it
-    uStageA: { value: photos ? new THREE.Vector4(1, 0.25, 0.25, 0.25) : new THREE.Vector4(1, 1, 1, 1) },
+    uStageA: { value: photos ? new THREE.Vector4(1, 0.06, 0.06, 0.06) : new THREE.Vector4(1, 1, 1, 1) },
     uFall: { value: 0 },
     uLit: { value: photos ? 0.1 : 0.33 },
     uGlyphs: { value: glyphAtlas() },
@@ -266,45 +297,64 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   const group = new THREE.Group();
   group.add(points, streak);
 
-  /* the artwork itself, shown crisply while its stage holds; the points
-     carry the morphs in and out of it and the break-apart at the end.
-     Sizes match putPhoto() in shapes.js: width 520 px × scale / 100. */
+  /* the footage, shown while its stage holds; the points carry the morphs in
+     and out of it and the break-apart at the end. Each plate starts on a
+     still frame and switches to the clip once it can play. */
   const plates = [];
-  if (photos?.urls) {
+  const videos = new Map(); // url → { el, tex, loopFrom, wanted }
+  if (photos?.plates) {
     const loader = new THREE.TextureLoader();
-    [
-      { stage: 1, url: photos.urls.piece, width: 5.2 * 0.85, src: photos.piece },
-      { stage: 2, url: photos.urls.face, width: 5.2 * 1.2, src: photos.face },
-      { stage: 3, url: photos.urls.figure, width: 5.2 * 1.0, src: photos.figure },
-    ].forEach(({ stage, url, width: pw, src }) => {
-      const tex = loader.load(url);
-      const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
-      m.color.setScalar(1.7); // the painting is dark; lift it
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, (pw * src.h) / src.w), m);
+    const stills = new Map();
+    photos.plates.forEach(({ stage, still, video, crop, loopFrom }) => {
+      if (!stills.has(still)) stills.set(still, loader.load(still));
+      const m = new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: stills.get(still) },
+          uOpacity: { value: 0 },
+          uCrop: { value: new THREE.Vector4(...crop) },
+          uGain: { value: 1.0 },
+        },
+        vertexShader: PLATE_VERT,
+        fragmentShader: PLATE_FRAG,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(PLATE_WIDTH, (PLATE_WIDTH * 9) / 16), m);
       plate.renderOrder = -1;
+      plate.visible = false;
       group.add(plate);
-      plates.push({ stage, m, tex, plate });
+      plates.push({ stage, m, plate, video });
+
+      if (!reduce && !videos.has(video)) {
+        const el = document.createElement('video');
+        el.muted = true;
+        el.playsInline = true;
+        el.loop = loopFrom === undefined;
+        el.preload = 'auto';
+        el.src = video;
+        const entry = { el, tex: null, loopFrom, wanted: false };
+        el.addEventListener(
+          'loadeddata',
+          () => {
+            entry.tex = new THREE.VideoTexture(el);
+            plates.filter((pl) => pl.video === video).forEach((pl) => {
+              pl.m.uniforms.map.value = entry.tex;
+            });
+          },
+          { once: true }
+        );
+        videos.set(video, entry);
+      }
     });
+    plates.stills = stills;
   }
   scene.add(group);
 
   /* eyes: cold glows over the eye sockets of the two faces, drawn after the
      glitch pass so they stay clean. [x, y] in the group's space per stage. */
   // [x, y, width, height]: two eyes and the gem on the hat
-  const EYES = photos
-    ? {
-        2: [
-          [-0.429, -0.505, 0.443, 0.196],
-          [0.411, -0.505, 0.443, 0.196],
-          [0.016, 0.523, 0.261, 0.261],
-        ],
-        3: [
-          [-0.358, 0.513, 0.364, 0.159],
-          [0.341, 0.513, 0.364, 0.159],
-          [0.013, 1.37, 0.216, 0.216],
-        ],
-      }
-    : {};
+  const EYES = {}; // none at present: the footage has its own glowing eyes
   const glowTex = (() => {
     const c = document.createElement('canvas');
     c.width = 128;
@@ -487,10 +537,30 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
 
+    videos.forEach((v) => {
+      v.wanted = false;
+    });
     plates.forEach((pl) => {
       const near = Math.max(0, 1 - Math.abs(u.value - pl.stage) * 3.2);
-      pl.m.opacity = near * near * (1 - Math.min(1, uniforms.uFall.value * 3.5));
-      pl.plate.visible = pl.m.opacity > 0.003;
+      const o = near * near * (1 - Math.min(1, uniforms.uFall.value * 3.5));
+      pl.m.uniforms.uOpacity.value = o;
+      pl.plate.visible = o > 0.003;
+      const v = videos.get(pl.video);
+      if (v && o > 0.02) v.wanted = true;
+    });
+    // clips only run while their plate is on screen
+    videos.forEach((v) => {
+      const { el } = v;
+      if (v.wanted && el.paused) {
+        if (v.loopFrom !== undefined) el.currentTime = 0; // play the opening again
+        el.play().catch(() => {});
+      } else if (!v.wanted && !el.paused) {
+        el.pause();
+      }
+      if (v.loopFrom !== undefined && el.duration && el.currentTime > el.duration - 0.09) {
+        el.currentTime = v.loopFrom;
+        if (v.wanted) el.play().catch(() => {});
+      }
     });
 
     if (glows.length) {
@@ -531,6 +601,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     stop: () => {
       running = false;
       cancelAnimationFrame(raf);
+      videos.forEach((v) => v.el.pause());
     },
     dispose: () => {
       running = false;
@@ -542,9 +613,15 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       uniforms.uGlyphs.value.dispose();
       glowTex.dispose();
       plates.forEach((pl) => {
-        pl.tex.dispose();
         pl.m.dispose();
         pl.plate.geometry.dispose();
+      });
+      plates.stills?.forEach((tex) => tex.dispose());
+      videos.forEach((v) => {
+        v.el.pause();
+        v.el.removeAttribute('src');
+        v.el.load();
+        v.tex?.dispose();
       });
       glows.forEach((g) => g.m.dispose());
       target.dispose();
