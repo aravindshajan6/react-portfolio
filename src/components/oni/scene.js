@@ -159,7 +159,7 @@ const POST_FRAG = /* glsl */ `
     uv += bad * (vec2(h2(blk + 1.0), h2(blk + 2.0)) - 0.5) * 0.09;
 
     // two offset samples: a ghost in black and white (a colour split if uMono < 1)
-    float ca = 0.0028 + 0.007 * uAmt + abs(shift) * 0.16; // keep the body white, colour only at the fringes
+    float ca = 0.0005 + 0.007 * uAmt + abs(shift) * 0.16; // keep the body white, colour only at the fringes
     vec4 mag = texture2D(tMap, uv + vec2(ca, 0.0));
     vec4 grn = texture2D(tMap, uv - vec2(ca, 0.0));
     float lm = lum(mag.rgb);
@@ -180,7 +180,7 @@ const POST_FRAG = /* glsl */ `
     col = mix(col, col * tint, bad * 0.35 * (1.0 - uMono));
 
     // scanlines + grain, only where there is something to show
-    col *= 0.86 + 0.14 * sin(vUv.y * uRes.y * 1.7);
+    col *= 0.92 + 0.08 * sin(vUv.y * uRes.y * 1.7);
     col += (h2(vUv * uRes + uTime) - 0.5) * 0.08 * a;
 
     gl_FragColor = vec4(col, a);
@@ -237,7 +237,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uPointerOn: { value: 0 },
     uSlash: { value: new THREE.Vector4(0, 0, 1, 0) },
     uSlashT: { value: 0 },
-    uStageA: { value: new THREE.Vector4(1, 1, 1, 1) },
+    // where the artwork itself is shown, the points sit back as a shimmer over it
+    uStageA: { value: photos ? new THREE.Vector4(1, 1, 0.25, 0.25) : new THREE.Vector4(1, 1, 1, 1) },
     uFall: { value: 0 },
     uGlyphs: { value: glyphAtlas() },
     uAlpha: { value: 0.75 },
@@ -261,19 +262,42 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
 
   const group = new THREE.Group();
   group.add(points, streak);
+
+  /* the artwork itself, shown crisply while its stage holds; the points
+     carry the morphs in and out of it and the break-apart at the end.
+     Sizes match putPhoto() in shapes.js: width 520 px × scale / 100. */
+  const plates = [];
+  if (photos?.urls) {
+    const loader = new THREE.TextureLoader();
+    [
+      { stage: 2, url: photos.urls.face, width: 5.2 * 1.2, src: photos.face },
+      { stage: 3, url: photos.urls.figure, width: 5.2 * 1.0, src: photos.figure },
+    ].forEach(({ stage, url, width: pw, src }) => {
+      const tex = loader.load(url);
+      const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+      m.color.setScalar(1.7); // the painting is dark; lift it
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, (pw * src.h) / src.w), m);
+      plate.renderOrder = -1;
+      group.add(plate);
+      plates.push({ stage, m, tex, plate });
+    });
+  }
   scene.add(group);
 
   /* eyes: cold glows over the eye sockets of the two faces, drawn after the
      glitch pass so they stay clean. [x, y] in the group's space per stage. */
+  // [x, y, width, height]: two eyes and the gem on the hat
   const EYES = photos
     ? {
         2: [
-          [-0.69, 0.44],
-          [0.9, 0.44],
+          [-0.429, -0.505, 0.443, 0.196],
+          [0.411, -0.505, 0.443, 0.196],
+          [0.016, 0.523, 0.261, 0.261],
         ],
         3: [
-          [-0.58, 1.22],
-          [0.61, 1.22],
+          [-0.358, 0.513, 0.364, 0.159],
+          [0.341, 0.513, 0.364, 0.159],
+          [0.013, 1.37, 0.216, 0.216],
         ],
       }
     : {};
@@ -294,7 +318,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   const glowGroup = new THREE.Group();
   const glows = [];
   Object.entries(EYES).forEach(([stage, eyes]) => {
-    eyes.forEach(([x, y]) => {
+    eyes.forEach(([x, y, gw, gh]) => {
       const m = new THREE.SpriteMaterial({
         map: glowTex,
         blending: THREE.AdditiveBlending,
@@ -304,7 +328,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       });
       const sprite = new THREE.Sprite(m);
       sprite.position.set(x, y, 0.15);
-      sprite.scale.set(0.62, 0.3, 1);
+      sprite.scale.set(gw, gh, 1);
       glowGroup.add(sprite);
       glows.push({ stage: Number(stage), m });
     });
@@ -445,7 +469,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const cycle = (time * 0.23) % 1;
       const burst = cycle > 0.9 ? Math.sin(((cycle - 0.9) / 0.1) * Math.PI) : 0;
       const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
-      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
+      amt = Math.min(1, 0.04 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
     }
     postUniforms.uAmt.value = amt;
 
@@ -454,6 +478,12 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
+
+    plates.forEach((pl) => {
+      const near = Math.max(0, 1 - Math.abs(u.value - pl.stage) * 3.2);
+      pl.m.opacity = near * near * (1 - Math.min(1, uniforms.uFall.value * 3.5));
+      pl.plate.visible = pl.m.opacity > 0.003;
+    });
 
     if (glows.length) {
       glowGroup.position.copy(group.position);
@@ -503,6 +533,11 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       streakMat.dispose();
       uniforms.uGlyphs.value.dispose();
       glowTex.dispose();
+      plates.forEach((pl) => {
+        pl.tex.dispose();
+        pl.m.dispose();
+        pl.plate.geometry.dispose();
+      });
       glows.forEach((g) => g.m.dispose());
       target.dispose();
       postMat.dispose();

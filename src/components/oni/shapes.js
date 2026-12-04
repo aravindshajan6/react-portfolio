@@ -1,5 +1,5 @@
-import maskUrl from '../../assets/oni/mask.webp';
-import bustUrl from '../../assets/oni/bust.webp';
+import faceUrl from '../../assets/oni/face.webp';
+import figureUrl from '../../assets/oni/figure.webp';
 import katanaUrl from '../../assets/oni/katana.webp';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
@@ -35,11 +35,10 @@ function rasterise(w, h, draw) {
   return out;
 }
 
-/* ── museum photographs ───────────────────────────────────────
-   Cut-out photos of a real mask, armour and sword (see reference/oni/
-   CREDITS.md). Each is sampled the same way as the drawn shapes, with the
-   levels stretched so the brightest metal reaches white. */
-
+/* ── source images ────────────────────────────────────────────
+   The katana is a cut-out museum photograph; the face and figure are crops
+   of an illustration used with the artist's permission (see reference/oni/
+   CREDITS.md). Each is sampled the same way as the drawn shapes. */
 async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
   const img = new Image();
   img.src = url;
@@ -69,12 +68,13 @@ async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
 }
 
 export async function loadPhotos() {
-  const [mask, bust, katana] = await Promise.all([
-    samplePhoto(maskUrl, { height: 500, detail: 1.8, gamma: 0.8 }),
-    samplePhoto(bustUrl, { height: 560, detail: 1.8, gamma: 1.15 }),
+  // the painting is dark, so both crops get their shadows lifted
+  const [face, figure, katana] = await Promise.all([
+    samplePhoto(faceUrl, { width: 520, detail: 2, gamma: 0.45 }),
+    samplePhoto(figureUrl, { width: 520, detail: 2, gamma: 0.45 }),
     samplePhoto(katanaUrl, { width: 1040 }),
   ]);
-  return { mask, bust, katana };
+  return { face, figure, katana, urls: { face: faceUrl, figure: figureUrl } };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -334,7 +334,7 @@ export function buildStages(count, photos = null, rand = Math.random) {
 
   // a point from a photo: brighter pixels are picked more often, and stand
   // slightly proud, so highlights carry the form
-  const putPhoto = (stage, i, photo, scale, angle = 0, ox = 0, oy = 0, relief = 0.5) => {
+  const putPhoto = (stage, i, photo, scale, angle = 0, ox = 0, oy = 0, relief = 0.5, floor = 0.04) => {
     const { flat, w } = photo;
     const n = flat.length / 5;
     let k = 0;
@@ -342,7 +342,7 @@ export function buildStages(count, photos = null, rand = Math.random) {
     for (let tries = 0; tries < 10; tries += 1) {
       k = ((rand() * n) | 0) * 5;
       l = (flat[k + 2] + flat[k + 3] + flat[k + 4]) / 3;
-      if (rand() < 0.04 + l) break; // shadows stay sparse and dark
+      if (rand() < floor + l) break; // shadows stay sparse and dark
     }
     const x = flat[k] * U * scale;
     const y = flat[k + 1] * U * scale;
@@ -370,11 +370,11 @@ export function buildStages(count, photos = null, rand = Math.random) {
     else putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
 
     // 2 — the mask alone
-    if (photos) putPhoto(2, i, photos.mask, 0.88);
+    if (photos) putPhoto(2, i, photos.face, 1.2, 0, 0, 0, 0.25, 0.2);
     else putMask(2, i, 0.86);
 
     // 3 — mask in front, katana crossing behind it
-    if (photos) putPhoto(3, i, photos.bust, 0.84, 0, 0, -0.05);
+    if (photos) putPhoto(3, i, photos.figure, 1.0, 0, 0, 0, 0.25, 0.2);
     else if (i % 10 < 7) putMask(3, i, 0.8);
     else putKatana(3, i, 0.66, 0.72, 0.1, -0.1, -0.9, 0.8);
   }
