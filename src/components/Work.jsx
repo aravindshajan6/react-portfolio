@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import { animate, createAnimatable, onScroll, stagger, utils } from 'animejs';
 import { projects } from '../content';
 import useAnimeScope from '../hooks/useAnimeScope';
-import { scrollToSection } from '../lib/motion';
 import './work.css';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -47,7 +46,6 @@ export default function Work() {
       const cards = Array.from(track.querySelectorAll('.work-card'));
       const count = cards.length;
       const reduce = scope.matches.reduce;
-      const pinned = scope.matches.desktop && !reduce;
       const fine = scope.matches.fine && !reduce;
       const cleanups = [];
 
@@ -60,14 +58,8 @@ export default function Work() {
         setCounter(mobileCounterRef.current, index);
       };
 
-      // No motion at all: everything static & visible, first card marked.
-      if (reduce) {
-        setActiveDot(0);
-        return undefined;
-      }
-
       /* ── card reveal (staggered, fires once when the section nears view) ── */
-      if (count) {
+      if (count && !reduce) {
         utils.set(cards, { opacity: 0, y: 40 });
         animate(cards, {
           opacity: [0, 1],
@@ -110,108 +102,77 @@ export default function Work() {
         });
       }
 
-      if (pinned) {
-        /* ── desktop: sticky stage + scroll-scrubbed horizontal track ── */
-        const measure = () => Math.max(0, track.scrollWidth - window.innerWidth);
-        let distance = measure();
-        section.style.setProperty('--work-scroll', `${distance}px`);
+      /* ── horizontal row. The wheel moves the projects only while the pointer
+            is over the cards; anywhere else (and once the row hits either end)
+            it scrolls the page as usual. ── */
+      track.scrollLeft = 0;
+      const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
 
-        // velocity-driven skew on the viewport wrapper (smoothed via animatable)
-        const skew = createAnimatable(viewport, { skewX: 350, ease: 'out(3)' });
-
-        const observer = onScroll({
-          target: section,
-          enter: 'top top',
-          leave: 'bottom bottom',
-          sync: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
-            setCounter(counterRef.current, count > 1 ? Math.round(p * (count - 1)) : 0);
-            setActiveDot(count > 1 ? Math.round(p * (count - 1)) : 0);
-
-            // velocity is a magnitude (px/ms); sign comes from direction
-            const v = clamp(self.velocity * 1.2, 0, 6) * (self.backward ? -1 : 1);
-            skew.skewX(-v);
-
-            // per-card image parallax based on where the card sits on screen
-            const shift = -p * distance;
-            const vw = window.innerWidth;
-            cards.forEach((card) => {
-              const center = card.offsetLeft + card.offsetWidth / 2 + shift - vw / 2;
-              const ratio = clamp(center / vw, -1, 1);
-              card.style.setProperty('--px', `${(ratio * 6).toFixed(2)}%`);
-            });
-          },
+      const sync = () => {
+        const max = maxScroll();
+        const p = max > 0 ? clamp(track.scrollLeft / max, 0, 1) : 0;
+        const index = count > 1 ? Math.round(p * (count - 1)) : 0;
+        if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
+        setCounter(counterRef.current, index);
+        setActiveDot(index);
+        if (reduce) return;
+        // per-card image parallax based on where the card sits on screen
+        const vw = track.clientWidth;
+        cards.forEach((card) => {
+          const center = card.offsetLeft + card.offsetWidth / 2 - track.scrollLeft - vw / 2;
+          card.style.setProperty('--px', `${(clamp(center / vw, -1, 1) * 6).toFixed(2)}%`);
         });
+      };
 
-        const slide = animate(track, {
-          x: [() => 0, () => -measure()],
-          ease: 'linear',
-          autoplay: observer,
-        });
+      let target = 0;
+      let raf = 0;
+      const step = () => {
+        const diff = target - track.scrollLeft;
+        if (Math.abs(diff) < 1) {
+          track.scrollLeft = target;
+          raf = 0;
+          return;
+        }
+        track.scrollLeft += Math.sign(diff) * Math.max(1, Math.abs(diff) * 0.18);
+        raf = requestAnimationFrame(step);
+      };
 
-        let raf = 0;
-        const refresh = () => {
-          cancelAnimationFrame(raf);
-          raf = requestAnimationFrame(() => {
-            const next = measure();
-            if (next !== distance) {
-              distance = next;
-              section.style.setProperty('--work-scroll', `${distance}px`);
-              slide.refresh();
-            }
-            observer.refresh();
-          });
-        };
+      const onWheel = (e) => {
+        if (e.ctrlKey) return; // pinch-zoom
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // sideways gesture: native
+        const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+        if (!raf) target = track.scrollLeft;
+        const next = clamp(target + dy, 0, maxScroll());
+        if (next === target) return; // at an end: let the page scroll
+        e.preventDefault();
+        e.stopPropagation(); // keep Lenis from scrolling the page too
+        target = next;
+        if (reduce) track.scrollLeft = target;
+        else if (!raf) raf = requestAnimationFrame(step);
+      };
 
-        const ro = new ResizeObserver(refresh);
-        ro.observe(track);
-        window.addEventListener('resize', refresh);
-        const imgs = Array.from(track.querySelectorAll('img')).filter((img) => !img.complete);
-        imgs.forEach((img) => {
-          img.addEventListener('load', refresh, { once: true });
-          img.addEventListener('error', refresh, { once: true });
-        });
-        cleanups.push(() => {
-          cancelAnimationFrame(raf);
-          ro.disconnect();
-          window.removeEventListener('resize', refresh);
-          imgs.forEach((img) => {
-            img.removeEventListener('load', refresh);
-            img.removeEventListener('error', refresh);
-          });
-          section.style.removeProperty('--work-scroll');
-          cards.forEach((card) => card.style.removeProperty('--px'));
-          if (barRef.current) barRef.current.style.transform = 'scaleX(0)';
-        });
-      } else {
-        /* ── tablet / mobile: native snap row + dot indicator via onScroll ── */
-        setActiveDot(0);
-        cards.forEach((card, i) => {
-          onScroll({
-            container: track,
-            axis: 'x',
-            target: card,
-            enter: 'center start',
-            leave: 'center end',
-            sync: false,
-            onEnter: () => setActiveDot(i),
-          });
-        });
-      }
+      track.addEventListener('wheel', onWheel, { passive: false });
+      track.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      sync();
+      cleanups.push(() => {
+        cancelAnimationFrame(raf);
+        track.removeEventListener('wheel', onWheel);
+        track.removeEventListener('scroll', sync);
+        window.removeEventListener('resize', sync);
+        cards.forEach((card) => card.style.removeProperty('--px'));
+      });
 
       // jump to a card from the dot indicator — registered for React handlers
-      const distanceNow = () => Math.max(0, track.scrollWidth - window.innerWidth);
       scope.add('goTo', (index) => {
         const card = cards[index];
         if (!card) return;
-        if (pinned) {
-          const p = count > 1 ? index / (count - 1) : 0;
-          window.scrollTo({ top: section.offsetTop + p * distanceNow(), behavior: 'smooth' });
-        } else {
-          track.scrollTo({ left: card.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft), behavior: 'smooth' });
-        }
+        cancelAnimationFrame(raf);
+        raf = 0;
+        track.scrollTo({
+          left: card.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft),
+          behavior: reduce ? 'auto' : 'smooth',
+        });
       });
 
       return () => cleanups.forEach((fn) => fn());
@@ -220,15 +181,7 @@ export default function Work() {
   );
 
   const onFilter = (id) => {
-    if (id === filter) return;
-    // If the user is deep inside the sticky stage, bring them back to the top of
-    // the section so the re-measured (possibly shorter) track doesn't strand them.
-    const section = rootRef.current;
-    if (section) {
-      const r = section.getBoundingClientRect();
-      if (r.top < 0 && r.bottom > window.innerHeight) scrollToSection('work');
-    }
-    setFilter(id);
+    if (id !== filter) setFilter(id);
   };
 
   return (

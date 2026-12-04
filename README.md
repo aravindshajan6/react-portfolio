@@ -17,7 +17,7 @@ A single-page portfolio: a 3D retro-computer hero, a plain readable layout, and 
 - **Interactive terminal** (`` ` ``, `~`, Ctrl/Cmd+K, or the Terminal button): `help`, `neofetch`, `ls`, `projects`, `open <n>`, `skills`, `git log`, `goto <section>`, `theme`, `cv`… draggable window on desktop, bottom sheet on mobile
 - Nav with scroll progress bar and active-section highlighting
 - Skills as a plain list grouped by use
-- Work: sticky, scroll-scrubbed horizontal gallery with filter chips; native snap-swipe with dot indicator on mobile
+- Work: horizontal project row with filter chips — the wheel scrolls the projects while the pointer is over the cards and the page everywhere else; native snap-swipe with dots on touch
 - Journey: scroll-driven git-graph timeline, certificate lightbox with focus management
 - Contact: web3forms delivery (mailto fallback)
 - Dark/light theme (persisted, no flash), `prefers-reduced-motion` respected
