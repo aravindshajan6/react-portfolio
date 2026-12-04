@@ -89,7 +89,7 @@ const FRAG = /* glsl */ `
 `;
 
 /* ── glitch pass: the whole scene is drawn to a texture, then torn ──
-   Monochrome silver, magenta/green channel split, rows that slip sideways,
+   Black and white, a doubled ghost image, rows that slip sideways,
    smeared bands and blocky corruption low in the frame. `uAmt` drives how
    violent it is: a low idle, bursts, and spikes on morphs and strikes. */
 const POST_VERT = /* glsl */ `
@@ -136,23 +136,20 @@ const POST_FRAG = /* glsl */ `
     float bad = step(0.93 - 0.3 * uAmt, h2(blk + tick)) * smoothstep(0.62, 0.3, uv.y) * step(0.02, uAmt);
     uv += bad * (vec2(h2(blk + 1.0), h2(blk + 2.0)) - 0.5) * 0.09;
 
-    // magenta / green split
+    // two offset samples: a ghost in black and white (a colour split if uMono < 1)
     float ca = 0.0028 + 0.007 * uAmt + abs(shift) * 0.16; // keep the body white, colour only at the fringes
     vec4 mag = texture2D(tMap, uv + vec2(ca, 0.0));
     vec4 grn = texture2D(tMap, uv - vec2(ca, 0.0));
     float lm = lum(mag.rgb);
     float lg = lum(grn.rgb);
     float gain = mix(1.75, 1.0, uInk);
-    // the harder it tears, the less colour the split carries, so big tears
-    // stay silver instead of going neon
-    float sat = mix(0.9, 0.3, smoothstep(0.15, 0.7, uAmt));
-    vec3 mono = mix(vec3((lm + lg) * 0.5), vec3(lm, lg, lm), sat) * gain;
+    vec3 mono = vec3((lm + lg) * 0.5) * gain; // pure black and white
     vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
     float a = max(mag.a, grn.a);
 
-    // corrupted blocks pick up a green or magenta cast
+    // corrupted blocks pick up a colour cast, only when colour is on
     vec3 tint = h2(blk + 7.0) > 0.5 ? vec3(0.45, 1.5, 0.6) : vec3(1.45, 0.5, 1.4);
-    col = mix(col, col * tint, bad * 0.35);
+    col = mix(col, col * tint, bad * 0.35 * (1.0 - uMono));
 
     // scanlines + grain, only where there is something to show
     col *= 0.86 + 0.14 * sin(vUv.y * uRes.y * 1.7);
@@ -222,7 +219,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uRes: { value: new THREE.Vector2(1, 1) },
     uTime: uniforms.uTime,
     uAmt: { value: 0 },
-    uMono: { value: 0.92 },
+    uMono: { value: 1 },
     uInk: { value: 0 },
   };
   const postMat = new THREE.ShaderMaterial({
