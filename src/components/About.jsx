@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import useReveal from '../hooks/useReveal';
 import { profile } from '../content';
 import CV from '../assets/resume.pdf';
 import { SectionTag } from './Sigil';
+import useWriter from '../hooks/useWriter';
 import Decode from './Decode';
 import './about.css';
 
@@ -12,9 +14,12 @@ const OPEN =
 
 export default function About() {
   const revealRef = useReveal();
+  const canvasRef = useRef(null);
+  useWriter(revealRef, canvasRef);
 
   return (
     <section className="section about" id="about" ref={revealRef}>
+      <canvas className="writer" ref={canvasRef} aria-hidden="true" />
       <div className="container about__grid">
         <div>
           <SectionTag sigil="eye" index="01" className="reveal">

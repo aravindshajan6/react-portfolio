@@ -490,23 +490,26 @@ body {
   animation-timing-function: ease;
 }
 
-/* text written by the hero's falling characters (Decode.jsx) */
-.decode__c {
-  position: relative;
+/* text written by the hero's falling characters (Decode.jsx): the digits fly
+   on a canvas fixed over the page and land on letters that wait, invisible,
+   in their final places */
+.writer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 3;
+  pointer-events: none;
 }
 .decode__c[data-s] {
   color: transparent;
 }
-.decode__c[data-s='1']::after {
-  content: attr(data-g);
-  position: absolute;
-  left: 50%;
-  top: 0.1em; /* sits on the letter's baseline, not above it */
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 0.86em;
-  line-height: inherit;
-  font-weight: 500;
-  color: var(--text);
-  text-shadow: 0 0 10px var(--accent-glow-strong);
+/* the moment a digit lands and turns into its letter */
+.decode__c.is-landed {
+  animation: letter-land 0.55s ease-out;
+}
+@keyframes letter-land {
+  0% { text-shadow: 0 0 14px currentColor, 0 0 2px currentColor; filter: brightness(1.8); }
+  100% { text-shadow: none; filter: none; }
 }
