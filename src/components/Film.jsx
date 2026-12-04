@@ -53,6 +53,9 @@ export default function Film() {
       const fall = reduce || span <= 0 ? 0 : clamp((y - span) / ((FALL + 0.9) * vh), 0, 1);
       scene?.setStage(s);
       scene?.setFall(fall);
+      // the footage runs from the first shape (a quarter of the way in) to the
+      // end of the stages, one frame per bit of scroll
+      scene?.setScrub(reduce || span <= 0 ? 1 : (y / span - 0.25) / 0.75);
       root.style.setProperty('--fall', fall.toFixed(3));
       setStage(reduce ? 0 : Math.round(s));
     };

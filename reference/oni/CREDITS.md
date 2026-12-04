@@ -7,11 +7,9 @@ with the artist's permission (confirmed by the site owner, 2026-12-04).
 
 `src/assets/cypher/gemini_generated_video_bf7d2363.mp4`: a 10 s animation of
 that illustration, generated with Gemini by the site owner. The site uses
-two silent clips cut from it, each made to loop by playing forward then
-backward, plus the frame each opens on:
-
-- `src/assets/oni/rings.mp4` / `rings.webp`: 0.3–4.3 s (the piece and its rings)
-- `src/assets/oni/burst.mp4` / `burst.webp`: 5.0–10.0 s once, then 7.5–10.0 s looping
+`src/assets/oni/film.mp4`: the whole clip, silent, 854×480, encoded with
+every frame a keyframe so scrolling can seek it, plus its first and last
+frames (`film-first.webp`, `film-last.webp`).
 
 ## Museum photographs
 

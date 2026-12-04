@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildStages, PLATE_WIDTH } from './shapes';
+import { buildStages, PLATE_SHIFT, PLATE_WIDTH } from './shapes';
 
 const VERT = /* glsl */ `
   uniform float uTime;
@@ -12,6 +12,7 @@ const VERT = /* glsl */ `
   uniform vec4 uSlash;   // origin.xy, direction.xy
   uniform float uSlashT; // 1 → 0 after a strike
   uniform vec4 uStageA;  // brightness of each stage (dense shapes need less)
+  uniform float uFly;    // 1 while the points should show mid-flight
   uniform float uLit;    // share of the opening cloud that is lit
   uniform float uFall;   // 0 → 1: the shape breaks into characters and drops
   attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3;
@@ -84,9 +85,9 @@ const VERT = /* glsl */ `
     float twinkle = 1.0 - ember * (0.45 + 0.45 * sin(uTime * (0.8 + aRnd.y) + aRnd.x * 6.28));
     // only a third of the sparks are lit; the rest appear as they fly into a shape
     float lit = mix(1.0, step(aRnd.w, uLit), ember);
-    // dim where a stage holds (the footage shows there), bright while travelling
-    // between shapes and once the points start to fall
-    vFade = max(max(mix(pickA(i0), pickA(i1), t), fly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
+    // hidden while the footage shows; bright on the way into it and once the
+    // points start to fall
+    vFade = max(max(mix(pickA(i0), pickA(i1), t), fly * uFly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
     vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0, isGlyph);
   }
 `;
@@ -126,11 +127,9 @@ const PLATE_FRAG = /* glsl */ `
   uniform sampler2D map;
   uniform float uOpacity;
   uniform float uGain;
-  uniform vec4 uCrop; // left, top, right, bottom of the frame
   varying vec2 vUv;
   void main() {
-    vec2 uv = vec2(mix(uCrop.x, uCrop.z, vUv.x), 1.0 - mix(uCrop.y, uCrop.w, 1.0 - vUv.y));
-    vec3 c = texture2D(map, uv).rgb;
+    vec3 c = texture2D(map, vUv).rgb;
     // fades out on the left, under the copy, and softly at the other edges
     // (keep in step with plateFade in shapes.js)
     float top = 1.0 - vUv.y;
@@ -271,8 +270,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uSlash: { value: new THREE.Vector4(0, 0, 1, 0) },
     uSlashT: { value: 0 },
     // where the artwork itself is shown, the points sit back as a shimmer over it
-    uStageA: { value: photos ? new THREE.Vector4(1, 0.06, 0.06, 0.06) : new THREE.Vector4(1, 1, 1, 1) },
+    uStageA: { value: photos ? new THREE.Vector4(1, 0, 0, 0) : new THREE.Vector4(1, 1, 1, 1) },
     uFall: { value: 0 },
+    uFly: { value: 1 },
     uLit: { value: photos ? 0.1 : 0.33 },
     uGlyphs: { value: glyphAtlas() },
     uAlpha: { value: 0.75 },
@@ -297,57 +297,47 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   const group = new THREE.Group();
   group.add(points, streak);
 
-  /* the footage, shown while its stage holds; the points carry the morphs in
-     and out of it and the break-apart at the end. Each plate starts on a
-     still frame and switches to the clip once it can play. */
-  const plates = [];
-  const videos = new Map(); // url → { el, tex, loopFrom, wanted }
-  if (photos?.plates) {
-    const loader = new THREE.TextureLoader();
-    const stills = new Map();
-    photos.plates.forEach(({ stage, still, video, crop, loopFrom }) => {
-      if (!stills.has(still)) stills.set(still, loader.load(still));
-      const m = new THREE.ShaderMaterial({
-        uniforms: {
-          map: { value: stills.get(still) },
-          uOpacity: { value: 0 },
-          uCrop: { value: new THREE.Vector4(...crop) },
-          uGain: { value: 1.0 },
-        },
-        vertexShader: PLATE_VERT,
-        fragmentShader: PLATE_FRAG,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-      });
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(PLATE_WIDTH, (PLATE_WIDTH * 9) / 16), m);
-      plate.renderOrder = -1;
-      plate.visible = false;
-      group.add(plate);
-      plates.push({ stage, m, plate, video });
-
-      if (!reduce && !videos.has(video)) {
-        const el = document.createElement('video');
-        el.muted = true;
-        el.playsInline = true;
-        el.loop = loopFrom === undefined;
-        el.preload = 'auto';
-        el.src = video;
-        const entry = { el, tex: null, loopFrom, wanted: false };
-        el.addEventListener(
-          'loadeddata',
-          () => {
-            entry.tex = new THREE.VideoTexture(el);
-            plates.filter((pl) => pl.video === video).forEach((pl) => {
-              pl.m.uniforms.map.value = entry.tex;
-            });
-          },
-          { once: true }
-        );
-        videos.set(video, entry);
-      }
+  /* the footage: one plate over the points, from the first shape to the
+     break-apart. It never plays on its own: the scroll position is its
+     playhead (setScrub). It starts on a still frame and switches to the clip
+     once that can be seeked. */
+  let plate = null;
+  let film = null; // { el, tex, still, time }
+  if (photos?.film) {
+    const still = new THREE.TextureLoader().load(reduce ? photos.film.last : photos.film.first);
+    const m = new THREE.ShaderMaterial({
+      uniforms: { map: { value: still }, uOpacity: { value: 0 }, uGain: { value: 1.0 } },
+      vertexShader: PLATE_VERT,
+      fragmentShader: PLATE_FRAG,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
     });
-    plates.stills = stills;
+    plate = new THREE.Mesh(new THREE.PlaneGeometry(PLATE_WIDTH, (PLATE_WIDTH * 9) / 16), m);
+    plate.renderOrder = -1;
+    plate.position.x = PLATE_SHIFT;
+    plate.visible = false;
+    group.add(plate);
+    film = { el: null, tex: null, still, time: 0 };
+
+    if (!reduce) {
+      const el = document.createElement('video');
+      el.muted = true;
+      el.playsInline = true;
+      el.preload = 'auto';
+      el.src = photos.film.video;
+      el.addEventListener(
+        'loadeddata',
+        () => {
+          film.tex = new THREE.VideoTexture(el);
+          m.uniforms.map.value = film.tex;
+        },
+        { once: true }
+      );
+      // some phones only fetch frames after a play() call
+      el.play().then(() => el.pause()).catch(() => {});
+      film.el = el;
+    }
   }
   scene.add(group);
 
@@ -446,7 +436,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
   resize();
 
-  const state = { fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
+  const state = { scrub: 0, fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3();
@@ -523,7 +513,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const time = uniforms.uTime.value;
       const cycle = (time * 0.23) % 1;
       const burst = cycle > 0.9 ? Math.sin(((cycle - 0.9) / 0.1) * Math.PI) : 0;
-      const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
+      // only the way into the first shape is a morph now; after that the
+      // footage runs unbroken
+      const morph = u.value < 1 ? Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4) : 0;
       amt = Math.min(1, 0.04 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
     }
     // the opening cloud is left clean: the glitch only arrives with the first shape
@@ -537,31 +529,22 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
 
-    videos.forEach((v) => {
-      v.wanted = false;
-    });
-    plates.forEach((pl) => {
-      const near = Math.max(0, 1 - Math.abs(u.value - pl.stage) * 3.2);
-      const o = near * near * (1 - Math.min(1, uniforms.uFall.value * 3.5));
-      pl.m.uniforms.uOpacity.value = o;
-      pl.plate.visible = o > 0.003;
-      const v = videos.get(pl.video);
-      if (v && o > 0.02) v.wanted = true;
-    });
-    // clips only run while their plate is on screen
-    videos.forEach((v) => {
-      const { el } = v;
-      if (v.wanted && el.paused) {
-        if (v.loopFrom !== undefined) el.currentTime = 0; // play the opening again
-        el.play().catch(() => {});
-      } else if (!v.wanted && !el.paused) {
-        el.pause();
+    if (plate) {
+      // on from the first shape until the points start to fall
+      const on = Math.min(1, Math.max(0, (u.value - 0.72) / 0.28));
+      const o = on * on * (1 - Math.min(1, uniforms.uFall.value * 3.5));
+      plate.material.uniforms.uOpacity.value = o;
+      plate.visible = o > 0.003;
+      uniforms.uFly.value = u.value < 1 ? 1 : 0; // points only fly on the way in
+
+      // ease the playhead toward where the scroll asks for it
+      const { el } = film;
+      if (el && el.duration) {
+        const want = state.scrub * (el.duration - 0.05);
+        film.time += (want - film.time) * Math.min(1, dt * 9);
+        if (!el.seeking && Math.abs(el.currentTime - film.time) > 0.02) el.currentTime = film.time;
       }
-      if (v.loopFrom !== undefined && el.duration && el.currentTime > el.duration - 0.09) {
-        el.currentTime = v.loopFrom;
-        if (v.wanted) el.play().catch(() => {});
-      }
-    });
+    }
 
     if (glows.length) {
       glowGroup.position.copy(group.position);
@@ -581,6 +564,10 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
 
   return {
+    // 0 → 1: where the footage's playhead should be
+    setScrub: (value) => {
+      state.scrub = Math.min(1, Math.max(0, value));
+    },
     setFall: (value) => {
       state.fall = reduce ? 0 : value;
     },
@@ -601,7 +588,6 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     stop: () => {
       running = false;
       cancelAnimationFrame(raf);
-      videos.forEach((v) => v.el.pause());
     },
     dispose: () => {
       running = false;
@@ -612,17 +598,16 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       streakMat.dispose();
       uniforms.uGlyphs.value.dispose();
       glowTex.dispose();
-      plates.forEach((pl) => {
-        pl.m.dispose();
-        pl.plate.geometry.dispose();
-      });
-      plates.stills?.forEach((tex) => tex.dispose());
-      videos.forEach((v) => {
-        v.el.pause();
-        v.el.removeAttribute('src');
-        v.el.load();
-        v.tex?.dispose();
-      });
+      if (plate) {
+        plate.material.dispose();
+        plate.geometry.dispose();
+        film.still.dispose();
+        film.tex?.dispose();
+        if (film.el) {
+          film.el.removeAttribute('src');
+          film.el.load();
+        }
+      }
       glows.forEach((g) => g.m.dispose());
       target.dispose();
       postMat.dispose();

@@ -1,7 +1,6 @@
-import ringsStill from '../../assets/oni/rings.webp';
-import burstStill from '../../assets/oni/burst.webp';
-import ringsVideo from '../../assets/oni/rings.mp4';
-import burstVideo from '../../assets/oni/burst.mp4';
+import firstFrame from '../../assets/oni/film-first.webp';
+import lastFrame from '../../assets/oni/film-last.webp';
+import filmVideo from '../../assets/oni/film.mp4';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
    canvas (a cut-out museum photo, or a drawing as the fallback) and its
@@ -37,13 +36,10 @@ function rasterise(w, h, draw) {
 }
 
 /* ── source footage ───────────────────────────────────────────
-   Two clips cut from an animation of the illustration (see reference/oni/
-   CREDITS.md), and the frame each one opens on. The frames are sampled into
-   points the same way as the drawn shapes; the clips play over them. */
-
-// the part of the frame that holds the hat and eyes: [left, top, right, bottom]
-const FULL = [0, 0, 1, 1];
-const FACE = [0.15, 0, 0.85, 0.7];
+   An animation of the illustration (see reference/oni/CREDITS.md), encoded
+   so every frame can be seeked to: the scroll position is its playhead. Its
+   first and last frames are sampled into points the same way as the drawn
+   shapes, for the way in and the break-apart at the end. */
 
 /* How much of the footage shows at a point of the frame (x from the left, y
    from the top, both 0–1): it fades out on the left, under the copy, and
@@ -55,10 +51,11 @@ const ramp = (a, b, v) => {
 const plateFade = (x, y) =>
   ramp(0.04, 0.34, x) * (1 - ramp(0.8, 0.93, x)) * ramp(0, 0.14, y) * (1 - ramp(0.86, 1, y));
 
-async function samplePhoto(url, { width, crop = FULL, detail = 1, gamma = 1 }) {
+async function samplePhoto(url, { width, detail = 1, gamma = 1 }) {
   const img = new Image();
   img.src = url;
   await img.decode();
+  const crop = [0, 0, 1, 1];
   const sx = crop[0] * img.naturalWidth;
   const sy = crop[1] * img.naturalHeight;
   const sw = (crop[2] - crop[0]) * img.naturalWidth;
@@ -90,23 +87,11 @@ async function samplePhoto(url, { width, crop = FULL, detail = 1, gamma = 1 }) {
 }
 
 export async function loadPhotos() {
-  const [rings, face, burst] = await Promise.all([
-    samplePhoto(ringsStill, { width: 520, detail: 2, gamma: 0.7 }),
-    samplePhoto(ringsStill, { width: 520, detail: 2, gamma: 0.7, crop: FACE }),
-    samplePhoto(burstStill, { width: 520, detail: 2, gamma: 0.7 }),
+  const [first, last] = await Promise.all([
+    samplePhoto(firstFrame, { width: 520, detail: 2, gamma: 0.7 }),
+    samplePhoto(lastFrame, { width: 520, detail: 2, gamma: 0.7 }),
   ]);
-  return {
-    rings,
-    face,
-    burst,
-    // what the scene shows over the points at each stage. `loopFrom`: the clip
-    // plays through once, then loops from this time (seconds) to its end.
-    plates: [
-      { stage: 1, still: ringsStill, video: ringsVideo, crop: FULL },
-      { stage: 2, still: ringsStill, video: ringsVideo, crop: FACE },
-      { stage: 3, still: burstStill, video: burstVideo, crop: FULL, loopFrom: 2.5 },
-    ],
-  };
+  return { first, last, film: { video: filmVideo, first: firstFrame, last: lastFrame } };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -310,6 +295,8 @@ const EMBER = [
 
 // scale that makes a 520 px wide sample as wide as the scene's video plates
 export const PLATE_WIDTH = 9.6;
+// nudged left so the piece and its burst stay clear of the right edge
+export const PLATE_SHIFT = -0.6;
 const PLATE = PLATE_WIDTH / 5.2;
 
 export function buildStages(count, photos = null, rand = Math.random) {
@@ -402,15 +389,15 @@ export function buildStages(count, photos = null, rand = Math.random) {
     col[0].set(EMBER[(rand() * EMBER.length) | 0], i * 3);
 
     // 1 — the chess piece in the hand (the katana, when drawn)
-    if (photos) putPhoto(1, i, photos.rings, PLATE, 0, 0, 0, 0.15, 0.05);
+    if (photos) putPhoto(1, i, photos.first, PLATE, 0, PLATE_SHIFT, 0, 0.15, 0.05);
     else putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
 
     // 2 — the mask alone
-    if (photos) putPhoto(2, i, photos.face, PLATE, 0, 0, 0, 0.15, 0.05);
+    if (photos) putPhoto(2, i, photos.first, PLATE, 0, PLATE_SHIFT, 0, 0.15, 0.05);
     else putMask(2, i, 0.86);
 
     // 3 — mask in front, katana crossing behind it
-    if (photos) putPhoto(3, i, photos.burst, PLATE, 0, 0, 0, 0.15, 0.05);
+    if (photos) putPhoto(3, i, photos.last, PLATE, 0, PLATE_SHIFT, 0, 0.15, 0.05);
     else if (i % 10 < 7) putMask(3, i, 0.8);
     else putKatana(3, i, 0.66, 0.72, 0.1, -0.1, -0.9, 0.8);
   }
