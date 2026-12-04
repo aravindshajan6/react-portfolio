@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { animate, createAnimatable, stagger } from 'animejs';
-import useAnimeScope from '../hooks/useAnimeScope';
+import { animate } from 'animejs';
 import useReveal from '../hooks/useReveal';
 import { profile } from '../content';
 import './contact.css';
@@ -16,31 +15,6 @@ export default function Contact() {
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const statusRef = useRef(null);
 
-  /* magnetic buttons — one Animatable per element, only on fine pointers */
-  const [gridRef, scopeRef] = useAnimeScope((scope) => {
-    const root = gridRef.current;
-    scope.data.magnets = new Map();
-    if (!root || scope.matches.reduce || !scope.matches.fine) return;
-    root.querySelectorAll('[data-magnet]').forEach((el) => {
-      scope.data.magnets.set(el, createAnimatable(el, { x: 450, y: 450, ease: 'out(3)' }));
-    });
-  });
-
-  const onMagnetMove = (e) => {
-    const m = scopeRef.current?.data?.magnets?.get(e.currentTarget);
-    if (!m) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    m.x((e.clientX - (rect.left + rect.width / 2)) * 0.3);
-    m.y((e.clientY - (rect.top + rect.height / 2)) * 0.3);
-  };
-
-  const onMagnetLeave = (e) => {
-    const m = scopeRef.current?.data?.magnets?.get(e.currentTarget);
-    if (!m) return;
-    m.x(0);
-    m.y(0);
-  };
-
   /* status line pops in */
   useEffect(() => {
     if ((status !== 'sent' && status !== 'error') || !statusRef.current) return undefined;
@@ -50,10 +24,6 @@ export default function Contact() {
       duration: 500,
       ease: 'out(3)',
     });
-    if (status === 'sent') {
-      const chips = statusRef.current.querySelectorAll('.contact__status-ok');
-      animate(chips, { scale: [0.6, 1], opacity: [0, 1], delay: stagger(60), ease: 'outBack(1.8)', duration: 450 });
-    }
     return () => a.cancel();
   }, [status]);
 
@@ -100,48 +70,32 @@ export default function Contact() {
   };
 
   const submitLabel =
-    status === 'sending' ? 'sending…' : status === 'sent' ? 'sent ✓' : './send.sh';
+    status === 'sending' ? 'Sending…' : status === 'sent' ? 'Sent' : 'Send message';
 
   const fieldClass = (name) => `contact__field ${form[name] ? 'has-value' : ''}`;
 
   return (
     <section className="section contact" id="contact" ref={ref}>
       <div className="container">
-        <p className="section__index reveal">
-          <span className="prompt">$</span> ./contact.sh --now
-        </p>
-
-        <h2 className="contact__headline">
-          <span className="contact__line reveal">GOT AN IDEA?</span>
-          <span className="contact__line reveal" style={{ '--reveal-delay': '0.12s' }}>
-            <span className="stroke">PING</span> <span className="accent">ME</span>
-          </span>
-        </h2>
-
-        <div className="contact__grid" ref={gridRef}>
+        <h2 className="section__title reveal">Get in touch</h2>
+        <div className="contact__grid">
           <div className="contact__info">
             <p className="contact__invite reveal">
-              Have a project, a role, or a question? Mail me &mdash; I usually reply within a
-              day.
+              Have a project, a role, or a question? Mail me. I usually reply within a day.
             </p>
 
             <div className="contact__rows">
               <div className="contact__row reveal" style={{ '--reveal-delay': '0.08s' }}>
-                <span className="mono-label">Mail</span>
+                <span className="contact__label">Email</span>
                 <a className="contact__link" href={`mailto:${profile.email}`}>
                   {profile.email}
                 </a>
               </div>
               <div className="contact__row reveal" style={{ '--reveal-delay': '0.16s' }}>
-                <span className="mono-label">Location</span>
+                <span className="contact__label">Location</span>
                 <span className="contact__link contact__link--static">{profile.location}</span>
               </div>
-              <div className="contact__row reveal" style={{ '--reveal-delay': '0.22s' }}>
-                <span className="mono-label">Response time</span>
-                <span className="contact__link contact__link--static">&lt; 24 hours</span>
-              </div>
             </div>
-
             <div className="contact__socials reveal" style={{ '--reveal-delay': '0.3s' }}>
               {socials.map((s) => (
                 <a
@@ -150,9 +104,6 @@ export default function Contact() {
                   href={s.href}
                   target="_blank"
                   rel="noreferrer noopener"
-                  data-magnet
-                  onMouseMove={onMagnetMove}
-                  onMouseLeave={onMagnetLeave}
                 >
                   {s.label} <span aria-hidden="true">&#8599;</span>
                 </a>
@@ -167,7 +118,7 @@ export default function Contact() {
           >
             <div className="contact__form-row">
               <div className={fieldClass('name')}>
-                <label className="mono-label" htmlFor="contact-name">
+                <label htmlFor="contact-name">
                   Name
                 </label>
                 <input
@@ -176,13 +127,13 @@ export default function Contact() {
                   name="name"
                   value={form.name}
                   onChange={onChange}
-                  placeholder="Jane Doe"
+                  
                   autoComplete="name"
                   required
                 />
               </div>
               <div className={fieldClass('email')}>
-                <label className="mono-label" htmlFor="contact-email">
+                <label htmlFor="contact-email">
                   Email
                 </label>
                 <input
@@ -191,7 +142,7 @@ export default function Contact() {
                   name="email"
                   value={form.email}
                   onChange={onChange}
-                  placeholder="jane@example.com"
+                  
                   autoComplete="email"
                   required
                 />
@@ -199,7 +150,7 @@ export default function Contact() {
             </div>
 
             <div className={fieldClass('subject')}>
-              <label className="mono-label" htmlFor="contact-subject">
+              <label htmlFor="contact-subject">
                 Subject
               </label>
               <input
@@ -208,12 +159,12 @@ export default function Contact() {
                 name="subject"
                 value={form.subject}
                 onChange={onChange}
-                placeholder="What's this about?"
+                
               />
             </div>
 
             <div className={fieldClass('message')}>
-              <label className="mono-label" htmlFor="contact-message">
+              <label htmlFor="contact-message">
                 Message
               </label>
               <textarea
@@ -222,7 +173,7 @@ export default function Contact() {
                 rows="5"
                 value={form.message}
                 onChange={onChange}
-                placeholder="Tell me about your idea..."
+                
                 required
               />
             </div>
@@ -231,22 +182,18 @@ export default function Contact() {
               type="submit"
               className={`btn contact__submit ${status === 'sent' ? 'is-sent' : ''}`}
               disabled={status === 'sending'}
-              data-magnet
-              onMouseMove={onMagnetMove}
-              onMouseLeave={onMagnetLeave}
             >
-              {submitLabel} {status === 'idle' && <span aria-hidden="true">&#8599;</span>}
+              {submitLabel}
             </button>
 
             {status === 'error' && (
-              <p className="contact__status mono-label" role="alert" ref={statusRef}>
-                Something went wrong — mail me directly at {profile.email}
+              <p className="contact__status" role="alert" ref={statusRef}>
+                That didn&rsquo;t send. Please mail me directly at {profile.email}.
               </p>
             )}
             {status === 'sent' && (
-              <p className="contact__status contact__status--ok mono-label" role="status" ref={statusRef}>
-                <span className="contact__status-ok">[ OK ]</span> message queued ·{' '}
-                <span className="contact__status-ok">[ OK ]</span> I&rsquo;ll reply soon
+              <p className="contact__status contact__status--ok" role="status" ref={statusRef}>
+                Thanks, your message is on its way. I&rsquo;ll reply soon.
               </p>
             )}
           </form>

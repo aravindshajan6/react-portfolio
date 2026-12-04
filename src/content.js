@@ -29,6 +29,7 @@ export const profile = {
   location: 'Kerala, India',
   email: 'aravindshajan6@gmail.com',
   freelance: 'Available',
+  experience: '3+ years',
   languages: ['English', 'Hindi', 'Malayalam'],
   github: 'https://github.com/aravindshajan6',
   linkedin: 'https://www.linkedin.com/in/aravindshajan/',
@@ -40,30 +41,15 @@ export const profile = {
   web3formsKey: 'a1797505-af81-454a-9bd3-71fda260b8a6',
 };
 
-export const stats = [
-  { id: 1, value: 3, suffix: '+', label: 'Years of experience' },
-  { id: 2, value: 20, suffix: '+', label: 'Projects built' },
-  { id: 3, value: 18, suffix: '', label: 'Technologies used' },
-  { id: 4, value: 3, suffix: '', label: 'Certifications earned' },
-];
-
-export const skills = [
-  { id: 1, name: 'JavaScript', level: 90, tag: 'language' },
-  { id: 2, name: 'React', level: 87, tag: 'frontend' },
-  { id: 3, name: 'Next.js', level: 75, tag: 'frontend' },
-  { id: 4, name: 'Node.js', level: 83, tag: 'backend' },
-  { id: 5, name: 'Express', level: 83, tag: 'backend' },
-  { id: 6, name: 'MongoDB', level: 79, tag: 'database' },
-  { id: 7, name: 'MySQL', level: 70, tag: 'database' },
-  { id: 8, name: 'HTML & CSS', level: 90, tag: 'frontend' },
-  { id: 9, name: 'Tailwind', level: 80, tag: 'frontend' },
-  { id: 10, name: 'Python', level: 80, tag: 'language' },
-  { id: 11, name: 'FastAPI', level: 70, tag: 'backend' },
-  { id: 12, name: 'Playwright', level: 75, tag: 'automation' },
-  { id: 13, name: 'Selenium', level: 75, tag: 'automation' },
-  { id: 14, name: 'Solidity', level: 70, tag: 'web3' },
-  { id: 15, name: 'Git & GitHub', level: 85, tag: 'tools' },
-  { id: 16, name: 'Azure DevOps', level: 70, tag: 'tools' },
+// Grouped by what each tool gets used for. Shown in the Skills section and by
+// the terminal's `skills` command.
+export const skillGroups = [
+  { id: 'frontend', label: 'Front end', items: ['JavaScript', 'React', 'Next.js', 'HTML & CSS', 'Tailwind'] },
+  { id: 'backend', label: 'Back end and APIs', items: ['Node.js', 'Express', 'Python', 'FastAPI'] },
+  { id: 'database', label: 'Databases', items: ['MongoDB', 'MySQL'] },
+  { id: 'automation', label: 'Browser automation', items: ['Playwright', 'Selenium'] },
+  { id: 'tools', label: 'Tools', items: ['Git & GitHub', 'Azure DevOps'] },
+  { id: 'other', label: 'Also worked with', items: ['Solidity'] },
 ];
 
 export const timeline = [

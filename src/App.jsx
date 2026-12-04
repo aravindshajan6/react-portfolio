@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ReactLenis } from 'lenis/react';
 
-import Preloader from './components/Preloader';
-import Cursor from './components/Cursor';
-import Ticker from './components/Ticker';
-import AsciiDivider from './components/AsciiDivider';
 import Nav from './components/Nav';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -17,7 +13,6 @@ import Terminal from './components/Terminal';
 import { prefersReducedMotion } from './lib/motion';
 
 function App() {
-  const [ready, setReady] = useState(false);
   const lenisRef = useRef(null);
 
   // Lenis-aware section scrolling, shared with Nav / Terminal / Hero via lib/motion.js
@@ -42,17 +37,13 @@ function App() {
 
   return (
     <ReactLenis root ref={lenisRef} options={{ lerp: 0.12, duration: 1.1, wheelMultiplier: 1.1 }}>
-      <Preloader onComplete={() => setReady(true)} />
-      <Cursor />
-      <Ticker />
       <Nav />
 
       <main>
-        <Hero ready={ready} />
+        <Hero />
         <About />
         <Skills />
         <Work />
-        <AsciiDivider />
         <Journey />
         <Contact />
       </main>

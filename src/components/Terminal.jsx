@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, createTimeline, createDraggable, spring, stagger, utils } from 'animejs';
 import {
   profile,
-  stats,
-  skills,
+  skillGroups,
   timeline,
   certifications,
   projects,
@@ -79,7 +78,7 @@ function buildCommands({ close, clearOut, getHistory }) {
         ['cat about.md', 'short bio'],
         ['ls [projects|skills]', 'list files / projects / skills'],
         ['open <n|name>', 'open a project in a new tab'],
-        ['skills', 'skill bars'],
+        ['skills', 'what I work with'],
         ['journey | git log', 'work + education timeline'],
         ['certs', 'certifications'],
         ['contact | mail', 'email + socials'],
@@ -98,12 +97,11 @@ function buildCommands({ close, clearOut, getHistory }) {
     ],
 
     neofetch: () => {
-      const years = stats.find((s) => /experience/i.test(s.label));
       const info = [
         ['OS', 'Portfolio v3 x86_64'],
         ['Host', `${profile.firstName} ${profile.lastName} (${profile.role})`],
         ['Shell', 'zsh 5.9 (react 18 + vite)'],
-        ['Uptime', `${years ? years.value + years.suffix : '3+'} years of experience`],
+        ['Uptime', `${profile.experience} of experience`],
         ['Location', profile.location],
         ['Stack', 'Python · Playwright · FastAPI · MERN'],
         ['Status', `${profile.freelance} for freelance & full-time`],
@@ -170,16 +168,10 @@ function buildCommands({ close, clearOut, getHistory }) {
       return [L(`→ opening ${p.title} (${p.link})`, 'accent')];
     },
 
-    skills: () => skills.map((s) => {
-      const filled = Math.round(s.level / 5);
-      return L([
-        { t: `  ${pad(s.name, 14)}`, c: 'v' },
-        { t: '█'.repeat(filled), c: 'bar' },
-        { t: '░'.repeat(20 - filled), c: 'dim' },
-        { t: `  ${pad(s.level + '%', 5)}`, c: 'k' },
-        { t: s.tag, c: 'dim' },
-      ], 'raw');
-    }),
+    skills: () => skillGroups.map((g) => L([
+      { t: `  ${pad(g.label, 20)}`, c: 'k' },
+      { t: g.items.join(', '), c: 'v' },
+    ], 'raw')),
 
     journey: () => timeline.flatMap((t) => {
       const hash = (t.id * 2654435761 % 0xffffff).toString(16).padStart(7, '0').slice(0, 7);

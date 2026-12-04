@@ -21,22 +21,20 @@
   --text-dim: #8a8a94;
   --accent: #7c6cff;
   --accent-contrast: #0a0a0f;
-  --accent-glow: rgba(124, 108, 255, 0.14);
-  --accent-glow-strong: rgba(124, 108, 255, 0.3);
-  /* amber phosphor — prompts, cursors, hashes, status lights */
+  --accent-soft: rgba(124, 108, 255, 0.14);
+  /* amber — the terminal prompt and the hero screen */
   --accent-2: #ff8c42;
-  --accent-2-glow: rgba(255, 140, 66, 0.25);
   --scene-fog: #0a0a0f;
   --scene-accent: #8b7dff;
 
-  /* type — full terminal: mono everywhere */
-  --font-display: 'JetBrains Mono', 'Courier New', monospace;
+  /* type — a text face for reading, mono only where it is actually code */
+  --font-display: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Courier New', monospace;
-  --font-body: 'JetBrains Mono', 'Courier New', monospace;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
 
   /* scale */
-  --size-hero: clamp(3.2rem, 13vw, 11rem);
-  --size-h2: clamp(2.2rem, 7vw, 5rem);
+  --size-hero: clamp(3rem, 10vw, 8rem);
+  --size-h2: clamp(2rem, 5vw, 3.4rem);
   --size-h3: clamp(1.3rem, 3vw, 2rem);
   --container: 1280px;
   --gutter: clamp(1.25rem, 4vw, 4rem);
@@ -59,10 +57,8 @@
   --text-dim: #5c5c64;
   --accent: #5a4bdb;
   --accent-contrast: #f4f1ec;
-  --accent-glow: rgba(90, 75, 219, 0.12);
-  --accent-glow-strong: rgba(90, 75, 219, 0.24);
+  --accent-soft: rgba(90, 75, 219, 0.12);
   --accent-2: #d9660f;
-  --accent-2-glow: rgba(217, 102, 15, 0.22);
   --scene-fog: #f4f1ec;
   --scene-accent: #9488ff;
   color-scheme: light;
@@ -125,23 +121,10 @@ button {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-body {
-  font-size: 0.95rem;
-}
-
-/* custom cursor hides native one on fine pointers */
-@media (pointer: fine) {
-  body.has-custom-cursor,
-  body.has-custom-cursor a,
-  body.has-custom-cursor button,
-  body.has-custom-cursor [data-cursor] {
-    cursor: none;
-  }
-}
 
 /* ── layout helpers ──────────────────────────────────────── */
 .container {
@@ -154,44 +137,15 @@ body {
   position: relative;
 }
 
-.section__index {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--text-dim);
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.2rem;
-}
-
-.section__index .prompt {
-  color: var(--accent-2);
-  font-weight: 600;
-}
-
-.section__index::after {
-  content: '';
-  height: 1px;
-  width: clamp(3rem, 8vw, 7rem);
-  background: var(--border);
-}
-
 .section__title {
   font-size: var(--size-h2);
-  text-transform: uppercase;
-  margin-bottom: clamp(2rem, 6vh, 4rem);
-}
-
-.section__title .stroke {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--text);
+  margin-bottom: clamp(1.8rem, 5vh, 3rem);
 }
 
 /* ── reveal primitives (anime.js drives the motion — see hooks/useReveal) ── */
 .reveal {
   opacity: 0;
-  transform: translateY(46px);
+  transform: translateY(24px);
   will-change: transform, opacity;
 }
 .reveal.is-inview {
@@ -218,100 +172,35 @@ body {
 .btn {
   --btn-bg: var(--accent);
   --btn-fg: var(--accent-contrast);
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.95rem 2rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  gap: 0.5rem;
+  padding: 0.8rem 1.5rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--btn-fg);
   background: var(--btn-bg);
+  border: 1px solid var(--btn-bg);
   border-radius: 8px;
-  overflow: hidden;
-  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease;
-  will-change: transform;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .btn:hover {
-  box-shadow: 0 0 32px var(--accent-glow-strong);
+  --btn-bg: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
 .btn--ghost {
   --btn-bg: transparent;
   --btn-fg: var(--text);
-  border: 1px solid var(--border);
+  border-color: var(--border);
 }
 .btn--ghost:hover {
-  border-color: var(--accent);
-  box-shadow: 0 0 24px var(--accent-glow);
-}
-
-/* ── marquee keyframes (used by ticker + ascii divider) ──── */
-@keyframes marquee-scroll {
-  to { transform: translateX(-50%); }
-}
-
-/* ── spotlight card ──────────────────────────────────────── */
-.spot-card {
-  --x: 50%;
-  --y: 50%;
-  position: relative;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  transition: border-color 0.4s ease, transform 0.4s var(--ease-out-expo);
-}
-
-/* ── terminal window chrome (title bar + traffic lights) ─── */
-.term-chrome {
-  position: relative;
-}
-.term-chrome::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 28px;
-  background:
-    radial-gradient(circle 5px at 18px 14px, #ff5f57 97%, transparent),
-    radial-gradient(circle 5px at 38px 14px, #febc2e 97%, transparent),
-    radial-gradient(circle 5px at 58px 14px, #28c840 97%, transparent),
-    var(--bg-elev-2);
-  border-bottom: 1px solid var(--border);
-  border-radius: 11px 11px 0 0;
-  pointer-events: none;
-  z-index: 3;
-}
-.spot-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    420px circle at var(--x) var(--y),
-    var(--accent-glow),
-    transparent 65%
-  );
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
-.spot-card:hover::before {
-  opacity: 1;
-}
-.spot-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  --btn-bg: transparent;
+  border-color: var(--text-dim);
 }
 
 /* ── misc ────────────────────────────────────────────────── */
 .mono-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--text-dim);
 }
 

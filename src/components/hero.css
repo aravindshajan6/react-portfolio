@@ -13,84 +13,25 @@
   will-change: transform, opacity;
 }
 
-/* elements hidden until the intro timeline runs */
-.hero__prompt,
-.hero__badge,
+/* hidden until the intro timeline runs */
+.hero__role,
 .hero__desc,
-.hero__cta .btn,
-.hero__scroll,
-.hero__meta {
+.hero__cta .btn {
   opacity: 0;
-}
-
-.hero__prompt {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--text-dim);
-  margin-bottom: 1rem;
-}
-.hero__prompt::after {
-  content: '▌';
-  color: var(--accent-2);
-  margin-left: 0.3rem;
-  animation: blink 1.1s steps(1) infinite;
-}
-@keyframes blink {
-  50% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero__title .split-char {
-    transform: none !important;
-  }
-  .hero__prompt,
-  .hero__badge,
-  .hero__desc,
-  .hero__cta .btn,
-  .hero__scroll,
-  .hero__meta {
-    opacity: 1 !important;
-  }
-}
-
-.hero__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.25em;
-  color: var(--text-dim);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.5rem 1.1rem;
-  margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
-  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
-  backdrop-filter: blur(6px);
-}
-
-.hero__badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--accent-2);
-  box-shadow: 0 0 12px var(--accent-2);
-  animation: pulse 2s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% { opacity: 0.35; }
 }
 
 .hero__title {
   font-size: var(--size-hero);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  letter-spacing: -0.035em;
+  line-height: 1;
   margin-bottom: 1.4rem;
-  will-change: transform;
 }
 
 /* chars start below the line mask; anime.js rolls them up */
+.hero__title .line-mask {
+  padding-bottom: 0.08em; /* room for descenders inside the mask */
+}
 .hero__title .split-char {
   transform: translateY(110%);
 }
@@ -98,100 +39,41 @@
   transform: none;
 }
 
-.hero__title-stroke {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--text);
-  transition: color 0.5s ease;
-}
-.hero__title:hover .hero__title-stroke {
-  color: var(--accent);
-  -webkit-text-stroke: 2px var(--accent);
-}
-
 .hero__role {
-  color: var(--accent);
-  font-size: clamp(0.8rem, 1.8vw, 1rem);
-  letter-spacing: 0.35em;
-  margin-bottom: clamp(1.2rem, 3vh, 2rem);
-  min-height: 1.4em;
+  color: var(--text);
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+  font-weight: 500;
+  margin-bottom: 0.8rem;
 }
 
 .hero__desc {
-  max-width: 46ch;
+  max-width: 44ch;
   color: var(--text-dim);
-  font-size: clamp(1rem, 1.6vw, 1.15rem);
-  margin-bottom: clamp(1.8rem, 4vh, 2.8rem);
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  margin-bottom: clamp(1.8rem, 4vh, 2.6rem);
 }
 
 .hero__cta {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.hero__meta {
-  position: absolute;
-  bottom: 2rem;
-  right: var(--gutter);
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  text-align: right;
-  font-size: 0.65rem;
-}
-
-.hero__scroll {
-  position: absolute;
-  bottom: 2rem;
-  left: var(--gutter);
-  z-index: 1;
-  display: flex;
-  align-items: center;
   gap: 0.8rem;
 }
 
-.hero__scroll-line {
-  display: block;
-  width: 52px;
-  height: 1px;
-  background: var(--text-dim);
-  position: relative;
-  overflow: hidden;
-}
-.hero__scroll-line::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--accent);
-  transform: translateX(-100%);
-  animation: scroll-slide 2.2s var(--ease-in-out-quart) infinite;
-}
-@keyframes scroll-slide {
-  40% { transform: translateX(0); }
-  100% { transform: translateX(100%); }
-}
-
-.hero__scroll-text {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.4em;
-  color: var(--text-dim);
+@media (prefers-reduced-motion: reduce) {
+  .hero__title .split-char {
+    transform: none !important;
+  }
+  .hero__role,
+  .hero__desc,
+  .hero__cta .btn {
+    opacity: 1 !important;
+  }
 }
 
 @media (max-width: 768px) {
   .hero__inner {
-    /* leave the upper band free for the (smaller) 3D rig, and the bottom for the scroll cue */
+    /* leave the upper band free for the (smaller) 3D rig */
     padding-top: clamp(14rem, 38vh, 20rem);
-    padding-bottom: 6rem;
-  }
-  .hero__scroll {
-    bottom: 1.4rem;
-  }
-  .hero__meta {
-    display: none;
-  }
-  .hero__title {
-    line-height: 1;
+    padding-bottom: 4rem;
   }
 }

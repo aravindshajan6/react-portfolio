@@ -9,10 +9,6 @@ const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 });
 
-// injected by vite.config.js `define`
-const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
-const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
-
 export default function Footer() {
   const [time, setTime] = useState(() => timeFormatter.format(new Date()));
 
@@ -34,23 +30,14 @@ export default function Footer() {
         <p className="footer__copy">&copy; {new Date().getFullYear()} Aravind Shajan</p>
 
         <p className="footer__time" aria-label="Current local time in Kerala, India">
-          KERALA, IN &mdash; <span className="footer__clock">{time}</span> IST
+          <span className="footer__clock">{time}</span> in Kerala
         </p>
 
         <button type="button" className="footer__top" onClick={backToTop}>
-          cd ~ <span aria-hidden="true">&uarr;</span>
+          Back to top <span aria-hidden="true">&uarr;</span>
         </button>
       </div>
 
-      <div className="container">
-        <p className="footer__credit">
-          $ echo &quot;designed &amp; built by aravind shajan&quot; — react · three.js · anime.js
-          <span className="footer__build">
-            {' '}· build <span className="footer__hash">{BUILD_HASH}</span>
-            {BUILD_DATE && ` · ${BUILD_DATE}`}
-          </span>
-        </p>
-      </div>
     </footer>
   );
 }

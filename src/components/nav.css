@@ -1,6 +1,6 @@
 .nav {
   position: fixed;
-  top: 28px; /* status ticker sits above */
+  top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
@@ -21,9 +21,8 @@
 }
 
 .nav__logo {
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -34,17 +33,10 @@
 
 .nav__link {
   position: relative;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
+  font-size: 0.95rem;
   color: var(--text-dim);
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
   padding-block: 0.3rem;
-}
-
-.nav__link-index {
-  color: var(--accent);
-  margin-right: 0.1rem;
 }
 
 .nav__link::after {
@@ -78,19 +70,16 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
+  font-size: 0.85rem;
   color: var(--text-dim);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.45rem 0.95rem;
-  transition: color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 .nav__theme:hover {
   color: var(--text);
-  border-color: var(--accent);
-  box-shadow: 0 0 18px var(--accent-glow);
+  border-color: var(--text-dim);
 }
 .nav__theme-icon {
   color: var(--accent);
@@ -166,12 +155,6 @@
   color: var(--accent);
 }
 
-.nav-overlay__index {
-  font-family: var(--font-mono);
-  color: var(--accent);
-  margin-right: 0.5rem;
-}
-
 .nav-overlay__footer {
   opacity: 0;
   position: absolute;
@@ -194,12 +177,6 @@
   }
 }
 
-/* ── current path in the prompt ─────────────────────────────── */
-.nav__cwd {
-  color: var(--text-dim);
-  font-weight: 400;
-}
-
 /* ── active link ────────────────────────────────────────────── */
 .nav__link--active {
   color: var(--text);
@@ -207,7 +184,6 @@
 .nav__link--active::after {
   transform: scaleX(1);
   transform-origin: left;
-  background: var(--accent-2);
 }
 
 /* ── terminal trigger ───────────────────────────────────────── */
@@ -215,19 +191,16 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
+  font-size: 0.85rem;
   color: var(--text-dim);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.42rem 0.75rem;
-  transition: color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 .nav__term:hover {
   color: var(--text);
-  border-color: var(--accent-2);
-  box-shadow: 0 0 18px var(--accent-2-glow);
+  border-color: var(--text-dim);
 }
 .nav__term-icon {
   color: var(--accent-2);
@@ -243,7 +216,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: linear-gradient(to right, var(--accent), var(--accent-2));
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left center;
   will-change: transform;
@@ -251,7 +224,6 @@
 }
 
 @media (max-width: 860px) {
-  .nav__cwd,
   .nav__term-label {
     display: none;
   }

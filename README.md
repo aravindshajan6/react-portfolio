@@ -1,29 +1,26 @@
-# Aravind Shajan — Portfolio (v3)
+# Aravind Shajan — Portfolio
 
-A terminal-themed, animation-heavy single-page portfolio. Dark/light themed, fully responsive, built around a real-time 3D hero scene and an interactive in-page shell.
+A single-page portfolio: a 3D retro-computer hero, a plain readable layout, and an interactive in-page terminal for anyone who wants to poke around. Dark and light themes, responsive.
 
-**Live:** https://aravindshajan6.github.io/react-portfolio
+**Live:** https://aravind.sapper.top (mirror: https://aravindshajan6.github.io/react-portfolio)
 
 ## Stack
 
 - **React 18 + Vite** — app framework
-- **anime.js v4** — the single motion engine for the whole site: timelines, `onScroll` scroll-scrubbing, `splitText` / `scrambleText`, `createAnimatable` (cursor, parallax, tilt, magnetic buttons), `createDraggable` (terminal window, stack cube), `createScope` (React-safe cleanup) and the **Three.js adapter** (`animejs/adapters/three`) that animates meshes, materials, lights and the camera directly
+- **anime.js v4** — the single motion engine: timelines, `onScroll`, `splitText`, `createDraggable` (terminal window), `createScope` (React-safe cleanup) and the **Three.js adapter** (`animejs/adapters/three`) that animates meshes, materials, lights and the camera directly
 - **Three.js + React Three Fiber + drei** — 3D hero (retro CRT computer with a live typing terminal, keyboard, floppy disk, grid floor, particles)
 - **Lenis** — smooth scrolling (window-based, so anime's `onScroll` reads it natively)
 
 ## Features
 
-- Boot-log preloader (counter + `[ OK ]` lines + panel wipe, skipped on repeat visits)
-- 3D hero: anime.js-driven boot sequence (monitor pops in, keys rise in a stagger, floppy inserts into the drive), idle sway, mouse parallax, scroll-linked rotation, theme-tweened materials; fits every breakpoint
-- Kinetic split-character title, decoding role line, content that drifts out on scroll
-- **Interactive terminal** (`` ` ``, `~`, Ctrl/Cmd+K, or the `>_` button): `help`, `neofetch`, `ls`, `projects`, `open <n>`, `skills`, `git log`, `goto <section>`, `theme`, `cv`, `sudo hire aravind`, `matrix`… draggable window on desktop, bottom sheet on mobile
-- Nav with scroll progress bar, live `~/section` cwd, active-section highlighting
-- Self-typing terminal card and count-up stats in About
-- Skills: 3D mechanical keyboard (grid-wave entrance, ghost typist, cursor tilt, press animation) + a draggable CSS-3D **stack cube**
-- Work: sticky, scroll-scrubbed horizontal gallery with progress/counter, per-card 3D tilt and image parallax, filter chips (all / featured / live / open-source); native snap-swipe with dot indicator on mobile
-- Journey: scroll-driven git-graph rail, hex-scrambling commit hashes, certificate lightbox with focus management
-- Contact: magnetic buttons, web3forms delivery (mailto fallback), animated status
-- Dark/light theme (persisted, no flash), `prefers-reduced-motion` respected everywhere, custom cursor on fine pointers only
+- 3D hero: a retro CRT computer with a live typing terminal, keyboard and floppy disk, animated with anime.js; fits every breakpoint
+- **Interactive terminal** (`` ` ``, `~`, Ctrl/Cmd+K, or the Terminal button): `help`, `neofetch`, `ls`, `projects`, `open <n>`, `skills`, `git log`, `goto <section>`, `theme`, `cv`… draggable window on desktop, bottom sheet on mobile
+- Nav with scroll progress bar and active-section highlighting
+- Skills as a plain list grouped by use
+- Work: a filterable grid (all / live sites / open source / client work), six shown first
+- Journey: timeline with a scroll-filled rail, certificate lightbox with focus management
+- Contact: web3forms delivery (mailto fallback)
+- Dark/light theme (persisted, no flash), `prefers-reduced-motion` respected
 - SEO: Open Graph / Twitter card image, JSON-LD Person, canonical, robots + sitemap; WebP images
 
 ## Development

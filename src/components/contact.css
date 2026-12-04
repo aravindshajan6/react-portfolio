@@ -1,24 +1,5 @@
 /* ── CONTACT ─────────────────────────────────────────────── */
 
-.contact__headline {
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, 9vw, 8rem);
-  font-weight: 600;
-  text-transform: uppercase;
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  margin-bottom: clamp(2.5rem, 8vh, 5rem);
-}
-
-.contact__line {
-  display: block;
-}
-
-.contact__headline .stroke {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--text);
-}
-
 /* two-column layout */
 .contact__grid {
   display: grid;
@@ -54,8 +35,7 @@
 }
 
 .contact__link {
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
   font-weight: 500;
   width: fit-content;
   position: relative;
@@ -93,13 +73,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--text);
-  transition: color 0.3s ease;
-  will-change: transform;
+  transition: color 0.2s ease;
 }
 
 .contact__social:hover {
@@ -152,27 +128,21 @@
   line-height: 1.6;
 }
 
-.contact__field input::placeholder,
-.contact__field textarea::placeholder {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: color-mix(in srgb, var(--text-dim) 65%, transparent);
-}
-
 .contact__field input:focus,
 .contact__field textarea:focus {
   outline: none;
   border-bottom-color: var(--accent);
 }
 
-.contact__field:focus-within .mono-label {
-  color: var(--accent);
+.contact__field label,
+.contact__label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
 }
 
 .contact__submit {
   align-self: flex-start;
   margin-top: 0.4rem;
-  will-change: transform;
 }
 
 /* form submission status */
@@ -181,7 +151,7 @@
   color: var(--text-dim);
 }
 .contact__status--ok {
-  color: var(--accent);
+  color: var(--text);
 }
 .contact__submit:disabled {
   opacity: 0.6;
@@ -190,11 +160,6 @@
 
 .contact__status {
   opacity: 0;
-}
-.contact__status-ok {
-  display: inline-block;
-  color: var(--accent-2);
-  font-weight: 700;
 }
 .contact__submit.is-sent {
   --btn-bg: color-mix(in srgb, var(--accent) 35%, var(--bg-elev-2));

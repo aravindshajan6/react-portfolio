@@ -6,6 +6,8 @@ import { EVENTS, emit, scrollToSection } from '../lib/motion';
 import './nav.css';
 
 const THEME_KEY = 'theme-v2';
+// every section on the page, so the highlight clears while Journey is in view
+const SECTION_IDS = ['home', 'about', 'skills', 'work', 'journey', 'contact'];
 
 const readTheme = () =>
   document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -43,7 +45,7 @@ const Nav = () => {
     });
 
     // active section = the one straddling the vertical centre of the viewport
-    navLinks.forEach(({ id }) => {
+    SECTION_IDS.forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       onScroll({
@@ -118,8 +120,7 @@ const Nav = () => {
     <div ref={rootRef}>
       <header className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
         <a href="#home" className="nav__logo" onClick={goTo('home')} aria-label="Back to top">
-          aravind<span className="accent">@</span>portfolio:<span className="accent">~</span>
-          <span className="nav__cwd">/{active === 'home' ? '' : active}</span>
+          Aravind Shajan
         </a>
 
         <nav className="nav__links" aria-label="Primary">
@@ -131,8 +132,7 @@ const Nav = () => {
               aria-current={active === l.id ? 'true' : undefined}
               onClick={goTo(l.id)}
             >
-              <span className="nav__link-index">./</span>
-              {l.label.toLowerCase()}
+              {l.label}
             </a>
           ))}
         </nav>
@@ -146,7 +146,7 @@ const Nav = () => {
             title="Terminal  (` or Ctrl+K)"
           >
             <span className="nav__term-icon" aria-hidden="true">&gt;_</span>
-            <span className="nav__term-label">terminal</span>
+            <span className="nav__term-label">Terminal</span>
           </button>
 
           <button
@@ -156,7 +156,7 @@ const Nav = () => {
             title="Toggle theme"
           >
             <span className="nav__theme-icon">{theme === 'dark' ? '☀' : '☾'}</span>
-            <span className="nav__theme-label">{theme === 'dark' ? '--light' : '--dark'}</span>
+            <span className="nav__theme-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
 
           <button
@@ -188,14 +188,11 @@ const Nav = () => {
               onClick={goTo(l.id)}
               tabIndex={open ? 0 : -1}
             >
-              <span className="nav-overlay__index">./</span>
-              {l.label.toLowerCase()}
+              {l.label}
             </a>
           ))}
         </nav>
-        <div className="nav-overlay__footer mono-label">
-          $ status: available_for_freelance — {new Date().getFullYear()}
-        </div>
+        <div className="nav-overlay__footer mono-label">Open to freelance and full-time work</div>
       </div>
     </div>
   );

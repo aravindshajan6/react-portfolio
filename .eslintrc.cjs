@@ -1,7 +1,6 @@
 module.exports = {
   root: true,
   env: { browser: true, es2021: true, node: true },
-  globals: { __BUILD_HASH__: 'readonly', __BUILD_DATE__: 'readonly' },
   extends: [
     'eslint:recommended',
     'plugin:react/recommended',
