@@ -388,7 +388,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uTime: uniforms.uTime,
     uAmt: { value: 0 },
     uMono: { value: 1 },
-    uTone: { value: 1 },
+    uTone: { value: 0 }, // 0 = black and white, 1 = the teal grade
     uScan: { value: 0 },
     uInk: { value: 0 },
   };
@@ -516,7 +516,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       // only the way into the first shape is a morph now; after that the
       // footage runs unbroken
       const morph = u.value < 1 ? Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4) : 0;
-      amt = Math.min(1, 0.04 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
+      // kept low: a faint idle, a small burst now and then, a little more on
+      // the way in, on a strike and as the image breaks apart
+      amt = Math.min(1, 0.012 + burst * 0.18 + morph * 0.3 + state.slashT * 0.22 + Math.sin(uniforms.uFall.value * Math.PI) * 0.22);
     }
     // the opening cloud is left clean: the glitch only arrives with the first shape
     const shaped = Math.min(1, Math.max(0, u.value * 1.6 - 0.3));

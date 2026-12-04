@@ -44,7 +44,7 @@ export function createRain(canvas, { reduce = false } = {}) {
 
   const draw = () => {
     const light = isLight();
-    const ink = light ? '20, 40, 48' : '170, 215, 225';
+    const ink = light ? '20, 40, 48' : '205, 210, 212';
     ctx.clearRect(0, 0, w, h);
 
     ctx.lineWidth = 1;
@@ -71,7 +71,7 @@ export function createRain(canvas, { reduce = false } = {}) {
         if (y < -STEP || y > h + STEP) continue;
         // the leading bit is brightest, the tail fades
         const a = (i === 0 ? 0.75 : 0.34 * (1 - i / len) + 0.05) * c.dim;
-        ctx.fillStyle = i === 0 && !light ? `rgba(110, 235, 250, ${a})` : `rgba(${ink}, ${a})`;
+        ctx.fillStyle = i === 0 && !light ? `rgba(240, 243, 244, ${a})` : `rgba(${ink}, ${a})`;
         ctx.fillText(c.bits[i], c.x, y);
       }
     });

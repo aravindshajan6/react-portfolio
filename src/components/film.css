@@ -240,3 +240,18 @@
   background: var(--bg);
   color: var(--text);
 }
+
+/* The film itself is black and white, in both themes: its labels, buttons
+   and rail drop the cyan and amber the rest of the page uses. */
+.film,
+[data-theme='light'] .film {
+  --accent: #eef1f2;
+  --accent-contrast: #07090d;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-glow: rgba(255, 255, 255, 0.1);
+  --accent-glow-strong: rgba(255, 255, 255, 0.28);
+  --accent-2: #9aa2a6;
+  --text: #eef1f2;
+  --text-dim: #8b9397;
+  --border: #262b2e;
+}
