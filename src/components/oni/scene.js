@@ -12,6 +12,7 @@ const VERT = /* glsl */ `
   uniform vec4 uSlash;   // origin.xy, direction.xy
   uniform float uSlashT; // 1 → 0 after a strike
   uniform vec4 uStageA;  // brightness of each stage (dense shapes need less)
+  uniform float uLit;    // share of the opening cloud that is lit
   uniform float uFall;   // 0 → 1: the shape breaks into characters and drops
   attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3;
   attribute vec3 c0; attribute vec3 c1; attribute vec3 c2; attribute vec3 c3;
@@ -82,7 +83,7 @@ const VERT = /* glsl */ `
     gl_PointSize = mix(uSize * (0.6 + aRnd.z * 0.9), 0.11 + aRnd.w * 0.08, vGlyph) * uPx / -mv.z;
     float twinkle = 1.0 - ember * (0.45 + 0.45 * sin(uTime * (0.8 + aRnd.y) + aRnd.x * 6.28));
     // only a third of the sparks are lit; the rest appear as they fly into a shape
-    float lit = mix(1.0, step(aRnd.w, 0.33), ember);
+    float lit = mix(1.0, step(aRnd.w, uLit), ember);
     vFade = mix(pickA(i0), pickA(i1), t) * twinkle * lit;
     vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0, isGlyph);
   }
@@ -128,6 +129,7 @@ const POST_FRAG = /* glsl */ `
   uniform float uAmt;
   uniform float uMono;
   uniform float uTone;
+  uniform float uScan; // scanlines and grain; off for the opening cloud
   uniform float uInk;
   varying vec2 vUv;
 
@@ -180,8 +182,8 @@ const POST_FRAG = /* glsl */ `
     col = mix(col, col * tint, bad * 0.35 * (1.0 - uMono));
 
     // scanlines + grain, only where there is something to show
-    col *= 0.92 + 0.08 * sin(vUv.y * uRes.y * 1.7);
-    col += (h2(vUv * uRes + uTime) - 0.5) * 0.08 * a;
+    col *= 1.0 - uScan * (0.08 - 0.08 * sin(vUv.y * uRes.y * 1.7));
+    col += (h2(vUv * uRes + uTime) - 0.5) * 0.08 * a * uScan;
 
     gl_FragColor = vec4(col, a);
   }
@@ -238,8 +240,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uSlash: { value: new THREE.Vector4(0, 0, 1, 0) },
     uSlashT: { value: 0 },
     // where the artwork itself is shown, the points sit back as a shimmer over it
-    uStageA: { value: photos ? new THREE.Vector4(1, 1, 0.25, 0.25) : new THREE.Vector4(1, 1, 1, 1) },
+    uStageA: { value: photos ? new THREE.Vector4(1, 0.25, 0.25, 0.25) : new THREE.Vector4(1, 1, 1, 1) },
     uFall: { value: 0 },
+    uLit: { value: photos ? 0.1 : 0.33 },
     uGlyphs: { value: glyphAtlas() },
     uAlpha: { value: 0.75 },
     uInk: { value: 0 },
@@ -270,6 +273,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   if (photos?.urls) {
     const loader = new THREE.TextureLoader();
     [
+      { stage: 1, url: photos.urls.piece, width: 5.2 * 0.85, src: photos.piece },
       { stage: 2, url: photos.urls.face, width: 5.2 * 1.2, src: photos.face },
       { stage: 3, url: photos.urls.figure, width: 5.2 * 1.0, src: photos.figure },
     ].forEach(({ stage, url, width: pw, src }) => {
@@ -345,6 +349,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uAmt: { value: 0 },
     uMono: { value: 1 },
     uTone: { value: 1 },
+    uScan: { value: 0 },
     uInk: { value: 0 },
   };
   const postMat = new THREE.ShaderMaterial({
@@ -471,7 +476,10 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
       amt = Math.min(1, 0.04 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
     }
-    postUniforms.uAmt.value = amt;
+    // the opening cloud is left clean: the glitch only arrives with the first shape
+    const shaped = Math.min(1, Math.max(0, u.value * 1.6 - 0.3));
+    postUniforms.uAmt.value = amt * shaped;
+    postUniforms.uScan.value = shaped;
 
     renderer.setRenderTarget(target);
     renderer.clear();

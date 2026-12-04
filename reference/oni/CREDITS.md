@@ -4,10 +4,12 @@
 
 `src/assets/cypher/chitandart-cypher.jpg`: illustration by chitandart, used
 with the artist's permission (confirmed by the site owner, 2026-12-04).
-`src/assets/oni/face.webp` and `figure.webp` are crops of it with the
+`src/assets/oni/piece.webp`, `face.webp` and `figure.webp` are crops of it with the
 background removed.
 
 ## Museum photographs
+
+None of these are used on the site any more; they are kept as spares.
 
 All from The Metropolitan Museum of Art's Open Access collection, released
 under Creative Commons Zero (CC0): free to use, modify and publish, no
@@ -20,7 +22,7 @@ The full-resolution originals sit next to this file but are not committed
 |---|---|---|---|
 | `LC-13_112_13-006.jpg` (4000×3200) | Mask, dated 1715 — [22161](https://www.metmuseum.org/art/collection/search/22161) | spare (was the mask stage) | https://images.metmuseum.org/CRDImages/aa/original/LC-13_112_13-006.jpg |
 | `LC-36_25_323a_b-003-2.jpg` (2857×4000) | Full Mask (Sōmen) with Gorget and Mail Head Covering, ca. 1615–1868 — [24170](https://www.metmuseum.org/art/collection/search/24170) | spare (was the final stage) | https://images.metmuseum.org/CRDImages/aa/original/LC-36_25_323a_b-003-2.jpg |
-| `DT306021.jpg` | Blade and Mounting for a Sword (Katana), blade dated 1440 — [24630](https://www.metmuseum.org/art/collection/search/24630) | `src/assets/oni/katana.webp` (upper sword) | https://images.metmuseum.org/CRDImages/aa/original/DT306021.jpg |
+| `DT306021.jpg` | Blade and Mounting for a Sword (Katana), blade dated 1440 — [24630](https://www.metmuseum.org/art/collection/search/24630) | spare (was the katana stage) | https://images.metmuseum.org/CRDImages/aa/original/DT306021.jpg |
 | `LC-36_25_260-001-2.jpg` (4000×3200) | Mask, 16th century — [24143](https://www.metmuseum.org/art/collection/search/24143) | spare (fanged; black lacquer reads poorly as particles) | https://images.metmuseum.org/CRDImages/aa/original/LC-36_25_260-001-2.jpg |
 | `LC-14_100_168-001-2.jpg` (4000×3200) | Mask (Menpō), 17th century — [22520](https://www.metmuseum.org/art/collection/search/22520) | spare | https://images.metmuseum.org/CRDImages/aa/original/LC-14_100_168-001-2.jpg |
 | `DP336903.jpg` (2920×3894) | Armor (Gusoku), late 18th–19th century — [26799](https://www.metmuseum.org/art/collection/search/26799) | spare | https://images.metmuseum.org/CRDImages/aa/original/DP336903.jpg |

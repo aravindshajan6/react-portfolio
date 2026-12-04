@@ -201,7 +201,7 @@ export default function Film() {
         </nav>
 
         <p className={`film__hint${stage === 0 ? ' is-on' : ''}`} aria-hidden="true">
-          Scroll to forge · click to strike
+          Scroll to decode · click to disrupt
         </p>
 
         <a

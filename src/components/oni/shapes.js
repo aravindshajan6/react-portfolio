@@ -1,6 +1,6 @@
 import faceUrl from '../../assets/oni/face.webp';
 import figureUrl from '../../assets/oni/figure.webp';
-import katanaUrl from '../../assets/oni/katana.webp';
+import pieceUrl from '../../assets/oni/piece.webp';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
    canvas (a cut-out museum photo, or a drawing as the fallback) and its
@@ -36,7 +36,7 @@ function rasterise(w, h, draw) {
 }
 
 /* ── source images ────────────────────────────────────────────
-   The katana is a cut-out museum photograph; the face and figure are crops
+   The chess piece, face and figure are crops
    of an illustration used with the artist's permission (see reference/oni/
    CREDITS.md). Each is sampled the same way as the drawn shapes. */
 async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
@@ -69,12 +69,12 @@ async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
 
 export async function loadPhotos() {
   // the painting is dark, so both crops get their shadows lifted
-  const [face, figure, katana] = await Promise.all([
+  const [face, figure, piece] = await Promise.all([
     samplePhoto(faceUrl, { width: 520, detail: 2, gamma: 0.45 }),
     samplePhoto(figureUrl, { width: 520, detail: 2, gamma: 0.45 }),
-    samplePhoto(katanaUrl, { width: 1040 }),
+    samplePhoto(pieceUrl, { width: 520, detail: 2, gamma: 0.6 }),
   ]);
-  return { face, figure, katana, urls: { face: faceUrl, figure: figureUrl } };
+  return { face, figure, piece, urls: { face: faceUrl, figure: figureUrl, piece: pieceUrl } };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -365,8 +365,8 @@ export function buildStages(count, photos = null, rand = Math.random) {
     pos[0].set([Math.cos(a) * r * 1.05, Math.sin(a) * r * 0.85, (rand() - 0.5) * 3], i * 3);
     col[0].set(EMBER[(rand() * EMBER.length) | 0], i * 3);
 
-    // 1 — the katana alone
-    if (photos) putPhoto(1, i, photos.katana, 0.56, 0.42, -0.2, 0, 0.15);
+    // 1 — the chess piece in the hand (the katana, when drawn)
+    if (photos) putPhoto(1, i, photos.piece, 0.85, 0, 0, 0, 0.25, 0.1);
     else putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
 
     // 2 — the mask alone
