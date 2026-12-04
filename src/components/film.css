@@ -261,13 +261,13 @@
    shadow, and a slight lean toward the pointer with the lines on separate
    depths. */
 .film__inner {
-  perspective: 1100px;
+  perspective: 800px;
   perspective-origin: 12% 50%; /* over the copy, so depth does not push it sideways */
 }
 .film__notes {
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateY(calc(var(--tilt-x, 0) * 7deg)) rotateX(calc(var(--tilt-y, 0) * -5deg));
+  transform: rotateY(calc(var(--tilt-x, 0) * 16deg)) rotateX(calc(var(--tilt-y, 0) * -11deg));
   transition: transform 0.35s ease-out;
 }
 .film__notes::before {
@@ -285,7 +285,7 @@
 .film__title {
   font-weight: 700;
   color: #fff;
-  transform: translateZ(70px);
+  transform: translateZ(95px);
   text-shadow:
     0 0.012em 0 #c9cdd0,
     0 0.024em 0 #a9aeb1,
