@@ -7,7 +7,8 @@ with the artist's permission (confirmed by the site owner, 2026-12-04).
 
 `src/assets/cypher/gemini_generated_video_bf7d2363.mp4`: a 10 s animation of
 that illustration, generated with Gemini by the site owner. The site uses
-`src/assets/oni/film.mp4`: the whole clip, silent, 854×480, encoded with
+`src/assets/oni/film-hd.mp4` (1280×720, larger screens) and
+`src/assets/oni/film.mp4` (854×480, phones): the whole clip, silent, encoded with
 every frame a keyframe so scrolling can seek it, plus its first and last
 frames (`film-first.webp`, `film-last.webp`).
 

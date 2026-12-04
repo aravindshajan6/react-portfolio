@@ -130,6 +130,11 @@ const PLATE_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vec3 c = texture2D(map, vUv).rgb;
+    // a light sharpen: push each pixel away from the average of its neighbours
+    vec2 px = vec2(1.0 / 1280.0, 1.0 / 720.0);
+    vec3 around = (texture2D(map, vUv + vec2(px.x, 0.0)).rgb + texture2D(map, vUv - vec2(px.x, 0.0)).rgb
+      + texture2D(map, vUv + vec2(0.0, px.y)).rgb + texture2D(map, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+    c = max(c + (c - around) * 0.6, 0.0);
     // fades out on the left, under the copy, and softly at the other edges
     // (keep in step with plateFade in shapes.js)
     float top = 1.0 - vUv.y;
@@ -191,7 +196,7 @@ const POST_FRAG = /* glsl */ `
     uv += bad * (vec2(h2(blk + 1.0), h2(blk + 2.0)) - 0.5) * 0.09;
 
     // two offset samples: a ghost in black and white (a colour split if uMono < 1)
-    float ca = 0.0005 + 0.007 * uAmt + abs(shift) * 0.16; // keep the body white, colour only at the fringes
+    float ca = 0.007 * uAmt + abs(shift) * 0.16; // none at rest, so the image stays sharp // keep the body white, colour only at the fringes
     vec4 mag = texture2D(tMap, uv + vec2(ca, 0.0));
     vec4 grn = texture2D(tMap, uv - vec2(ca, 0.0));
     float lm = lum(mag.rgb);
@@ -212,8 +217,8 @@ const POST_FRAG = /* glsl */ `
     col = mix(col, col * tint, bad * 0.35 * (1.0 - uMono));
 
     // scanlines + grain, only where there is something to show
-    col *= 1.0 - uScan * (0.08 - 0.08 * sin(vUv.y * uRes.y * 1.7));
-    col += (h2(vUv * uRes + uTime) - 0.5) * 0.08 * a * uScan;
+    col *= 1.0 - uScan * (0.04 - 0.04 * sin(vUv.y * uRes.y * 1.7));
+    col += (h2(vUv * uRes + uTime) - 0.5) * 0.04 * a * uScan;
 
     gl_FragColor = vec4(col, a);
   }
@@ -325,7 +330,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       el.muted = true;
       el.playsInline = true;
       el.preload = 'auto';
-      el.src = photos.film.video;
+      // full 720p on larger screens, a lighter 480p file on phones
+      el.src = mobile ? photos.film.video : photos.film.videoHd;
       el.addEventListener(
         'loadeddata',
         () => {

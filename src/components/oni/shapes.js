@@ -1,6 +1,7 @@
 import firstFrame from '../../assets/oni/film-first.webp';
 import lastFrame from '../../assets/oni/film-last.webp';
 import filmVideo from '../../assets/oni/film.mp4';
+import filmVideoHd from '../../assets/oni/film-hd.mp4';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
    canvas (a cut-out museum photo, or a drawing as the fallback) and its
@@ -91,7 +92,7 @@ export async function loadPhotos() {
     samplePhoto(firstFrame, { width: 520, detail: 2, gamma: 0.7 }),
     samplePhoto(lastFrame, { width: 520, detail: 2, gamma: 0.7 }),
   ]);
-  return { first, last, film: { video: filmVideo, first: firstFrame, last: lastFrame } };
+  return { first, last, film: { video: filmVideo, videoHd: filmVideoHd, first: firstFrame, last: lastFrame } };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
