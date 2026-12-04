@@ -115,7 +115,12 @@ export default function Film() {
       const box = stage.getBoundingClientRect();
       const half = el.offsetWidth / 2 + 16;
       const x = clamp(h.x, half, box.width - half);
-      const y = clamp(h.y - box.top, 90, box.height - 60);
+      let y = clamp(h.y - box.top, 90, box.height - 60);
+      // on narrow screens the copy sits under the scene: keep the button above it
+      if (box.width < 900) {
+        const note = stage.querySelector('.film__note.is-on');
+        if (note) y = Math.min(y, Math.max(90, note.getBoundingClientRect().top - box.top - 44));
+      }
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
       const at = scene.hitTime ?? 0.9;
       const now = wasStruck ? h.playhead > at - 0.05 : h.playhead >= at;

@@ -249,3 +249,13 @@
     opacity: 1;
   }
 }
+
+/* the name stays on one line; on the narrowest phones it shrinks to fit */
+.nav__logo {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .nav__logo {
+    font-size: 0.86rem;
+  }
+}

@@ -65,16 +65,16 @@
   align-self: center;
   opacity: 0;
   transform: translateY(22px);
-  filter: blur(8px);
-  transition: opacity 0.5s ease, transform 0.9s var(--ease-out-expo), filter 0.5s ease, visibility 0s 0.5s;
+  /* no blur here: a filter on an element inside the 3D copy crashes WebKit
+     (Safari's engine) when the stage changes */
+  transition: opacity 0.5s ease, transform 0.9s var(--ease-out-expo), visibility 0s 0.5s;
   visibility: hidden;
 }
 .film__note.is-on {
   opacity: 1;
   transform: none;
-  filter: none;
   visibility: visible;
-  transition: opacity 0.7s ease 0.2s, transform 1s var(--ease-out-expo) 0.2s, filter 0.7s ease 0.2s, visibility 0s;
+  transition: opacity 0.7s ease 0.2s, transform 1s var(--ease-out-expo) 0.2s, visibility 0s;
 }
 .film__note.is-on a {
   pointer-events: auto;
@@ -470,5 +470,31 @@
 @media (max-width: 900px) {
   .film__note:last-child {
     padding-bottom: 0;
+  }
+}
+
+/* Narrow screens have no pointer to lean toward, and the depth only makes the
+   headline wider than its column: lay the copy flat. */
+@media (max-width: 900px) {
+  .film__inner {
+    perspective: none;
+  }
+  .film__notes,
+  .film__title,
+  .film__label,
+  .film__tags,
+  .film__body,
+  .film__cta {
+    transform: none;
+  }
+  .film__notes::before {
+    transform: none;
+  }
+}
+
+/* very small phones: the stage rail would sit on top of the headline */
+@media (max-width: 480px) {
+  .film__rail {
+    display: none;
   }
 }

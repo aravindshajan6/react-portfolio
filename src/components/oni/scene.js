@@ -344,8 +344,11 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     plate.visible = false;
     group.add(plate);
     // per copy: the element, its texture, the frame on show and the frame asked for
-    film = { still, pos: 0, copies: [], placed: false, seen: 1 };
+    film = { still, pos: 0, copies: [], placed: false, seen: 1, born: performance.now(), failed: false, lastStill: null };
 
+    const probe = document.createElement('canvas');
+    probe.width = 16;
+    probe.height = 9;
     if (!reduce) {
       ['mapA', 'mapB'].forEach((slot) => {
         const el = document.createElement('video');
@@ -354,18 +357,42 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
         el.preload = 'auto';
         // full 720p on larger screens, a lighter 480p file on phones
         el.src = mobile ? photos.film.video : photos.film.videoHd;
-        const copy = { el, tex: null, shown: -1, asked: -1 };
+        const copy = { el, tex: null, shown: -1, asked: -1, probes: 0 };
         el.addEventListener(
           'loadeddata',
           () => {
             copy.tex = new THREE.VideoTexture(el);
-            m.uniforms[slot].value = copy.tex;
+            if (!film.failed) m.uniforms[slot].value = copy.tex;
             copy.shown = Math.max(0, Math.round(el.currentTime * FPS - 0.5));
           },
           { once: true }
         );
+        el.addEventListener('error', () => {
+          film.failed = true;
+        });
         el.addEventListener('seeked', () => {
           copy.shown = Math.max(0, Math.round(el.currentTime * FPS - 0.5));
+          // some browsers load the clip but hand an empty picture to the canvas.
+          // Look at the first few frames; if they are all blank, use the stills.
+          if (copy.probes < 3 && !film.failed) {
+            copy.probes += 1;
+            try {
+              const ctx = probe.getContext('2d', { willReadFrequently: true });
+              ctx.clearRect(0, 0, 16, 9);
+              ctx.drawImage(el, 0, 0, 16, 9);
+              const px = ctx.getImageData(0, 0, 16, 9).data;
+              let sum = 0;
+              for (let k = 0; k < px.length; k += 4) sum += px[k] + px[k + 1] + px[k + 2];
+              if (sum > 0) copy.probes = 99; // it draws: stop checking
+              else if (copy.probes === 3) {
+                film.failed = true;
+                m.uniforms.mapA.value = still;
+                m.uniforms.mapB.value = still;
+              }
+            } catch (err) {
+              copy.probes = 99; // cannot read it back; assume it draws
+            }
+          }
         });
         // some phones only fetch frames after a play() call
         el.play().then(() => el.pause()).catch(() => {});
@@ -622,7 +649,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       // for it, keep the two frames around it on the two copies, and mix them
       // by how far the playhead sits between the frames actually on show
       const [a, b] = film.copies;
-      if (a && a.el.duration) {
+      if (a && a.el.duration && !film.failed) {
         const last = Math.floor(a.el.duration * FPS) - 1;
         if (!film.placed) {
           film.placed = true; // first time the clip's length is known: go straight there
@@ -651,7 +678,20 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
         const ok = film.pos < 3 || near(a) || near(b);
         film.seen += ((ok ? 1 : 0) - film.seen) * Math.min(1, dt * (ok ? 5 : 30));
       } else if (!reduce) {
-        film.seen = state.scrub < 0.02 ? 1 : 0;
+        if (film.failed || performance.now() - film.born > 6000) {
+          // the clip cannot play here (blocked, unsupported, or very slow to
+          // arrive): cross-fade its first and last frames with the scroll
+          if (!film.lastStill) {
+            film.lastStill = new THREE.TextureLoader().load(photos.film.last);
+            plate.material.uniforms.mapA.value = film.still;
+            plate.material.uniforms.mapB.value = film.lastStill;
+          }
+          const k = Math.min(1, Math.max(0, state.scrub));
+          plate.material.uniforms.uMix.value = k * k * (3 - 2 * k);
+          film.seen = 1;
+        } else {
+          film.seen = state.scrub < 0.02 ? 1 : 0;
+        }
       }
       plate.material.uniforms.uOpacity.value *= film.seen;
     }
@@ -688,7 +728,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       return {
         x: (hitAt.x * 0.5 + 0.5) * width,
         y: (-hitAt.y * 0.5 + 0.5) * height,
-        playhead: last ? film.pos / last : state.scrub,
+        playhead: last && !film.failed ? film.pos / last : state.scrub,
       };
     },
     // once the film unpins it scrolls away with the page: `value` is how far,
@@ -741,6 +781,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
         plate.material.dispose();
         plate.geometry.dispose();
         film.still.dispose();
+        film.lastStill?.dispose();
         film.copies.forEach((copy) => {
           copy.tex?.dispose();
           copy.el.removeAttribute('src');
