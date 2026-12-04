@@ -23,3 +23,6 @@ sassets.zip
 *.njsproj
 *.sln
 *.sw?
+
+# full-resolution source photos (see reference/oni/CREDITS.md)
+reference/oni/*.jpg

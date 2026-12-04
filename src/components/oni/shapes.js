@@ -1,6 +1,10 @@
-/* Point clouds for the hero film. Every shape is drawn on an offscreen 2D
-   canvas and its opaque pixels are sampled into coloured 3D points, so the
-   whole scene needs no model files. */
+import maskUrl from '../../assets/oni/mask.webp';
+import armourUrl from '../../assets/oni/armour.webp';
+import katanaUrl from '../../assets/oni/katana.webp';
+
+/* Point clouds for the hero film. Every shape is put on an offscreen 2D
+   canvas (a cut-out museum photo, or a drawing as the fallback) and its
+   opaque pixels are sampled into coloured 3D points. */
 
 const sym = (ctx, fn) => {
   fn();
@@ -29,6 +33,41 @@ function rasterise(w, h, draw) {
     }
   }
   return out;
+}
+
+/* ── museum photographs ───────────────────────────────────────
+   Cut-out photos of a real mask, armour and sword (see reference/oni/
+   CREDITS.md). Each is sampled the same way as the drawn shapes, with the
+   levels stretched so the brightest metal reaches white. */
+
+async function samplePhoto(url, { width, height }) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const h = Math.round(height || width / ratio);
+  const w = Math.round(width || height * ratio);
+  const flat = rasterise(w, h, (ctx) => ctx.drawImage(img, -w / 2, -h / 2, w, h));
+  // stretch levels: brightest 1% → white
+  const lum = [];
+  for (let k = 0; k < flat.length; k += 5) lum.push(Math.max(flat[k + 2], flat[k + 3], flat[k + 4]));
+  lum.sort((a, b) => a - b);
+  const top = lum[Math.floor(lum.length * 0.99)] || 1;
+  for (let k = 0; k < flat.length; k += 5) {
+    for (let c = 2; c < 5; c += 1) {
+      flat[k + c] = Math.min(1, flat[k + c] / top) ** 0.85;
+    }
+  }
+  return { flat, w, h };
+}
+
+export async function loadPhotos() {
+  const [mask, armour, katana] = await Promise.all([
+    samplePhoto(maskUrl, { height: 520 }),
+    samplePhoto(armourUrl, { height: 600 }),
+    samplePhoto(katanaUrl, { width: 1040 }),
+  ]);
+  return { mask, armour, katana };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -230,7 +269,7 @@ const EMBER = [
   [1.0, 0.82, 0.45],
 ];
 
-export function buildStages(count, rand = Math.random) {
+export function buildStages(count, photos = null, rand = Math.random) {
   const mask = rasterise(360, 520, drawMask);
   const katana = rasterise(1040, 150, drawKatana);
   const nMask = mask.length / 5;
@@ -286,6 +325,30 @@ export function buildStages(count, rand = Math.random) {
     col[stage].set([katana[k + 2], katana[k + 3], katana[k + 4]], i * 3);
   };
 
+  // a point from a photo: brighter pixels are picked more often, and stand
+  // slightly proud, so highlights carry the form
+  const putPhoto = (stage, i, photo, scale, angle = 0, ox = 0, oy = 0, relief = 0.5) => {
+    const { flat, w } = photo;
+    const n = flat.length / 5;
+    let k = 0;
+    let l = 0;
+    for (let tries = 0; tries < 10; tries += 1) {
+      k = ((rand() * n) | 0) * 5;
+      l = (flat[k + 2] + flat[k + 3] + flat[k + 4]) / 3;
+      if (rand() < 0.03 + l ** 1.4) break; // shadows stay sparse and dark
+    }
+    const x = flat[k] * U * scale;
+    const y = flat[k + 1] * U * scale;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const dome = Math.cos(Math.min(1, Math.abs(flat[k]) / (w / 2)) * 1.4);
+    pos[stage].set(
+      [x * c - y * s + ox, x * s + y * c + oy, ((l - 0.5) * 0.4 + dome * 0.6 - 0.4) * relief * scale],
+      i * 3
+    );
+    col[stage].set([flat[k + 2], flat[k + 3], flat[k + 4]], i * 3);
+  };
+
   for (let i = 0; i < count; i += 1) {
     rnd.set([rand(), rand(), rand(), rand()], i * 4);
 
@@ -296,13 +359,16 @@ export function buildStages(count, rand = Math.random) {
     col[0].set(EMBER[(rand() * EMBER.length) | 0], i * 3);
 
     // 1 — the katana alone
-    putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
+    if (photos) putPhoto(1, i, photos.katana, 0.56, 0.42, -0.2, 0, 0.15);
+    else putKatana(1, i, 0.56, 0.42, -0.2, 0, 0);
 
     // 2 — the mask alone
-    putMask(2, i, 0.86);
+    if (photos) putPhoto(2, i, photos.mask, 0.88);
+    else putMask(2, i, 0.86);
 
     // 3 — mask in front, katana crossing behind it
-    if (i % 10 < 7) putMask(3, i, 0.8);
+    if (photos) putPhoto(3, i, photos.armour, 0.74, 0, 0, -0.2);
+    else if (i % 10 < 7) putMask(3, i, 0.8);
     else putKatana(3, i, 0.66, 0.72, 0.1, -0.1, -0.9, 0.8);
   }
 

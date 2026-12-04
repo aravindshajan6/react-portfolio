@@ -62,11 +62,15 @@ export default function Film() {
 
     const themeWatch = new MutationObserver(() => scene?.setLight(isLight()));
 
-    import('./oni/scene')
-      .then(({ createOniScene }) => {
+    Promise.all([
+      import('./oni/scene'),
+      // the photos are a nicety: without them the scene draws its own shapes
+      import('./oni/shapes').then((m) => m.loadPhotos()).catch(() => null),
+    ])
+      .then(([{ createOniScene }, photos]) => {
         if (disposed) return;
         try {
-          scene = createOniScene(canvas, { mobile, reduce, light: isLight() });
+          scene = createOniScene(canvas, { mobile, reduce, light: isLight(), photos });
         } catch (err) {
           return; // no WebGL: the copy still reads fine on its own
         }

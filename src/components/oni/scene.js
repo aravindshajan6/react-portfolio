@@ -162,7 +162,7 @@ const POST_FRAG = /* glsl */ `
   }
 `;
 
-export function createOniScene(canvas, { mobile = false, reduce = false, light = false } = {}) {
+export function createOniScene(canvas, { mobile = false, reduce = false, light = false, photos = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -171,8 +171,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
   camera.position.set(0, 0, 9);
 
-  const count = mobile ? 14000 : 36000;
-  const { pos, col, rnd } = buildStages(count);
+  // photos carry far more detail than the drawn shapes: more, finer points
+  const count = photos ? (mobile ? 22000 : 60000) : mobile ? 14000 : 36000;
+  const { pos, col, rnd } = buildStages(count, photos);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos[0], 3)); // bounds only
   pos.forEach((arr, i) => geo.setAttribute(`p${i}`, new THREE.BufferAttribute(arr, 3)));
@@ -184,7 +185,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uTime: { value: 0 },
     uStage: { value: reduce ? 3 : 0 },
     uPx: { value: 1 },
-    uSize: { value: mobile ? 0.042 : 0.032 },
+    uSize: { value: (mobile ? 0.042 : 0.032) * (photos ? 0.72 : 1) },
     uStill: { value: reduce ? 1 : 0 },
     uPointer: { value: new THREE.Vector2(99, 99) },
     uPointerOn: { value: 0 },
