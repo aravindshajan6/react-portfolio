@@ -1,5 +1,5 @@
 import maskUrl from '../../assets/oni/mask.webp';
-import armourUrl from '../../assets/oni/armour.webp';
+import bustUrl from '../../assets/oni/bust.webp';
 import katanaUrl from '../../assets/oni/katana.webp';
 
 /* Point clouds for the hero film. Every shape is put on an offscreen 2D
@@ -40,34 +40,41 @@ function rasterise(w, h, draw) {
    CREDITS.md). Each is sampled the same way as the drawn shapes, with the
    levels stretched so the brightest metal reaches white. */
 
-async function samplePhoto(url, { width, height }) {
+async function samplePhoto(url, { width, height, detail = 1, gamma = 1 }) {
   const img = new Image();
   img.src = url;
   await img.decode();
   const ratio = img.naturalWidth / img.naturalHeight;
-  const h = Math.round(height || width / ratio);
-  const w = Math.round(width || height * ratio);
+  // sampled `detail` times finer than its nominal size, then scaled back
+  const h = Math.round((height || width / ratio) * detail);
+  const w = Math.round((width || height * ratio) * detail);
   const flat = rasterise(w, h, (ctx) => ctx.drawImage(img, -w / 2, -h / 2, w, h));
-  // stretch levels: brightest 1% → white
+  for (let k = 0; k < flat.length; k += 5) {
+    flat[k] /= detail;
+    flat[k + 1] /= detail;
+  }
+  // stretch levels between the 6th and 99.5th percentile; `gamma` above 1
+  // deepens the shadows, which black lacquer needs to keep its carving
   const lum = [];
   for (let k = 0; k < flat.length; k += 5) lum.push(Math.max(flat[k + 2], flat[k + 3], flat[k + 4]));
   lum.sort((a, b) => a - b);
-  const top = lum[Math.floor(lum.length * 0.99)] || 1;
+  const lo = lum[Math.floor(lum.length * 0.06)] || 0;
+  const top = lum[Math.floor(lum.length * 0.995)] || 1;
   for (let k = 0; k < flat.length; k += 5) {
     for (let c = 2; c < 5; c += 1) {
-      flat[k + c] = Math.min(1, flat[k + c] / top) ** 0.85;
+      flat[k + c] = Math.min(1, Math.max(0, (flat[k + c] - lo) / (top - lo || 1))) ** gamma;
     }
   }
-  return { flat, w, h };
+  return { flat, w: w / detail, h: h / detail };
 }
 
 export async function loadPhotos() {
-  const [mask, armour, katana] = await Promise.all([
-    samplePhoto(maskUrl, { height: 520 }),
-    samplePhoto(armourUrl, { height: 600 }),
+  const [mask, bust, katana] = await Promise.all([
+    samplePhoto(maskUrl, { height: 500, detail: 1.8, gamma: 0.8 }),
+    samplePhoto(bustUrl, { height: 560, detail: 1.8, gamma: 1.15 }),
     samplePhoto(katanaUrl, { width: 1040 }),
   ]);
-  return { mask, armour, katana };
+  return { mask, bust, katana };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */
@@ -335,7 +342,7 @@ export function buildStages(count, photos = null, rand = Math.random) {
     for (let tries = 0; tries < 10; tries += 1) {
       k = ((rand() * n) | 0) * 5;
       l = (flat[k + 2] + flat[k + 3] + flat[k + 4]) / 3;
-      if (rand() < 0.03 + l ** 1.4) break; // shadows stay sparse and dark
+      if (rand() < 0.04 + l) break; // shadows stay sparse and dark
     }
     const x = flat[k] * U * scale;
     const y = flat[k + 1] * U * scale;
@@ -367,7 +374,7 @@ export function buildStages(count, photos = null, rand = Math.random) {
     else putMask(2, i, 0.86);
 
     // 3 — mask in front, katana crossing behind it
-    if (photos) putPhoto(3, i, photos.armour, 0.74, 0, 0, -0.2);
+    if (photos) putPhoto(3, i, photos.bust, 0.84, 0, 0, -0.05);
     else if (i % 10 < 7) putMask(3, i, 0.8);
     else putKatana(3, i, 0.66, 0.72, 0.1, -0.1, -0.9, 0.8);
   }

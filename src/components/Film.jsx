@@ -7,6 +7,11 @@ const LAST = film.length - 1;
 const pad = (n) => String(n + 1).padStart(2, '0');
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+/* After the last stage the film stays pinned for a little longer while the
+   figure breaks into characters and drops toward the next section. Keep in
+   step with the height in film.css. */
+const FALL = 0.8; // in viewport heights
+
 /* Scroll position → stage. Each stage holds for a while, then hands over, so
    the shapes are fully formed most of the time and morph in short bursts. */
 const stageAt = (progress) => {
@@ -34,13 +39,17 @@ export default function Film() {
     let scene = null;
     let disposed = false;
 
-    const progress = () => {
-      const span = root.offsetHeight - window.innerHeight;
-      return span > 0 ? clamp((window.scrollY - root.offsetTop) / span, 0, 1) : 0;
-    };
     const onScroll = () => {
-      const s = reduce ? LAST : stageAt(progress());
+      const vh = window.innerHeight;
+      const span = root.offsetHeight - vh - FALL * vh; // the part the stages share
+      const y = window.scrollY - root.offsetTop;
+      const s = reduce || span <= 0 ? LAST : stageAt(y / span);
+      // it keeps falling while the film scrolls away, so the last characters
+      // drop off the bottom edge, where the next section begins
+      const fall = reduce || span <= 0 ? 0 : clamp((y - span) / ((FALL + 0.9) * vh), 0, 1);
       scene?.setStage(s);
+      scene?.setFall(fall);
+      root.style.setProperty('--fall', fall.toFixed(3));
       setStage(reduce ? 0 : Math.round(s));
     };
     const onResize = () => {
@@ -106,7 +115,7 @@ export default function Film() {
   const goTo = (index) => {
     const root = rootRef.current;
     if (!root) return;
-    const span = root.offsetHeight - window.innerHeight;
+    const span = root.offsetHeight - window.innerHeight * (1 + FALL);
     scrollToSection('home', root.offsetTop + (index / LAST) * span);
   };
 

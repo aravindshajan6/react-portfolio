@@ -12,11 +12,14 @@ const VERT = /* glsl */ `
   uniform vec4 uSlash;   // origin.xy, direction.xy
   uniform float uSlashT; // 1 → 0 after a strike
   uniform vec4 uStageA;  // brightness of each stage (dense shapes need less)
+  uniform float uFall;   // 0 → 1: the shape breaks into characters and drops
   attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3;
   attribute vec3 c0; attribute vec3 c1; attribute vec3 c2; attribute vec3 c3;
   attribute vec4 aRnd;
   varying vec3 vCol;
   varying float vFade;
+  varying float vGlyph; // 0 = dot, 1 = character
+  varying float vCell;  // which character
 
   vec3 pickP(float i) { return i < 0.5 ? p0 : i < 1.5 ? p1 : i < 2.5 ? p2 : p3; }
   vec3 pickC(float i) { return i < 0.5 ? c0 : i < 1.5 ? c1 : i < 2.5 ? c2 : c3; }
@@ -65,13 +68,23 @@ const VERT = /* glsl */ `
     float cut = exp(-abs(side) * 1.8) * uSlashT;
     pos.xy += n * (side < 0.0 ? -1.0 : 1.0) * cut * 0.6 + uSlash.zw * cut * 0.25 * (aRnd.x - 0.5);
 
+    // the end: each point lets go at its own moment, turns into a character
+    // and drops. One in thirty becomes a glyph; the rest fall away as dust.
+    float fd = clamp((uFall - aRnd.y * 0.5) / 0.5, 0.0, 1.0);
+    float isGlyph = step(aRnd.z, 0.034);
+    vGlyph = isGlyph * smoothstep(0.0, 0.1, fd);
+    vCell = floor(mod(aRnd.x * 97.0 + floor(uTime * (2.0 + aRnd.w * 6.0)) * step(0.001, fd), 32.0));
+    pos.y -= fd * fd * (2.5 + aRnd.x * 9.0);
+    pos.x += sin(aRnd.w * 30.0 + fd * 5.0) * 0.14 * fd;
+
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * (0.6 + aRnd.z * 0.9) * uPx / -mv.z;
+    gl_PointSize = mix(uSize * (0.6 + aRnd.z * 0.9), 0.11 + aRnd.w * 0.08, vGlyph) * uPx / -mv.z;
     float twinkle = 1.0 - ember * (0.45 + 0.45 * sin(uTime * (0.8 + aRnd.y) + aRnd.x * 6.28));
     // only a third of the sparks are lit; the rest appear as they fly into a shape
     float lit = mix(1.0, step(aRnd.w, 0.33), ember);
     vFade = mix(pickA(i0), pickA(i1), t) * twinkle * lit;
+    vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0, isGlyph);
   }
 `;
 
@@ -79,11 +92,19 @@ const FRAG = /* glsl */ `
   uniform float uAlpha;
   uniform float uInk; // 0 on dark backgrounds, 1 on light
   varying vec3 vCol;
+  uniform sampler2D uGlyphs; // 8 × 4 character atlas
   varying float vFade;
+  varying float vGlyph;
+  varying float vCell;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.12, d) * uAlpha * vFade;
-    vec3 col = mix(vCol, vCol * vCol * 0.62, uInk);
+    float dot = smoothstep(0.5, 0.12, d);
+    vec2 cell = vec2(mod(vCell, 8.0), floor(vCell / 8.0));
+    vec2 guv = vec2((cell.x + gl_PointCoord.x) / 8.0, 1.0 - (cell.y + gl_PointCoord.y) / 4.0);
+    float glyph = texture2D(uGlyphs, guv).a;
+    float a = mix(dot, glyph, vGlyph) * uAlpha * vFade;
+    vec3 col = mix(vCol, vec3(0.5) + vCol * 0.5, vGlyph);
+    col = mix(col, col * col * 0.62, uInk);
     gl_FragColor = vec4(col, a);
   }
 `;
@@ -142,7 +163,7 @@ const POST_FRAG = /* glsl */ `
     vec4 grn = texture2D(tMap, uv - vec2(ca, 0.0));
     float lm = lum(mag.rgb);
     float lg = lum(grn.rgb);
-    float gain = mix(1.75, 1.0, uInk);
+    float gain = mix(1.45, 1.0, uInk);
     vec3 mono = vec3((lm + lg) * 0.5) * gain; // pure black and white
     vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
     float a = max(mag.a, grn.a);
@@ -159,6 +180,27 @@ const POST_FRAG = /* glsl */ `
   }
 `;
 
+/* 32 characters on an 8 × 4 grid, for the points to turn into at the end */
+function glyphAtlas() {
+  const chars = '01{}[]<>/=;:+*#$%&@!?_|~^xyfn\\ア';
+  const cell = 64;
+  const c = document.createElement('canvas');
+  c.width = cell * 8;
+  c.height = cell * 4;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.font = `600 ${cell * 0.8}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  [...chars].slice(0, 32).forEach((ch, i) => {
+    ctx.fillText(ch, (i % 8) * cell + cell / 2, Math.floor(i / 8) * cell + cell / 2 + 2);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
 export function createOniScene(canvas, { mobile = false, reduce = false, light = false, photos = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -169,7 +211,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   camera.position.set(0, 0, 9);
 
   // photos carry far more detail than the drawn shapes: more, finer points
-  const count = photos ? (mobile ? 22000 : 60000) : mobile ? 14000 : 36000;
+  const count = photos ? (mobile ? 30000 : 110000) : mobile ? 14000 : 36000;
   const { pos, col, rnd } = buildStages(count, photos);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos[0], 3)); // bounds only
@@ -182,13 +224,15 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uTime: { value: 0 },
     uStage: { value: reduce ? 3 : 0 },
     uPx: { value: 1 },
-    uSize: { value: (mobile ? 0.042 : 0.032) * (photos ? 0.72 : 1) },
+    uSize: { value: (mobile ? 0.042 : 0.032) * (photos ? 0.56 : 1) },
     uStill: { value: reduce ? 1 : 0 },
     uPointer: { value: new THREE.Vector2(99, 99) },
     uPointerOn: { value: 0 },
     uSlash: { value: new THREE.Vector4(0, 0, 1, 0) },
     uSlashT: { value: 0 },
     uStageA: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uFall: { value: 0 },
+    uGlyphs: { value: glyphAtlas() },
     uAlpha: { value: 0.75 },
     uInk: { value: 0 },
   };
@@ -266,7 +310,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
   resize();
 
-  const state = { target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
+  const state = { fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3();
@@ -313,6 +357,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     const u = uniforms.uStage;
     u.value += (state.target - u.value) * Math.min(1, dt * (reduce ? 60 : 4.5));
 
+    uniforms.uFall.value += (state.fall - uniforms.uFall.value) * Math.min(1, dt * (reduce ? 60 : 7));
+
     uniforms.uPointerOn.value += ((state.hasPointer ? 1 : 0) - uniforms.uPointerOn.value) * Math.min(1, dt * 6);
 
     // the whole piece turns a little toward the pointer, and sways when left alone
@@ -342,7 +388,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const cycle = (time * 0.23) % 1;
       const burst = cycle > 0.9 ? Math.sin(((cycle - 0.9) / 0.1) * Math.PI) : 0;
       const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
-      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4);
+      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.4 + Math.sin(uniforms.uFall.value * Math.PI) * 0.5);
     }
     postUniforms.uAmt.value = amt;
 
@@ -355,6 +401,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
 
   return {
+    setFall: (value) => {
+      state.fall = reduce ? 0 : value;
+    },
     setStage: (value) => {
       state.target = value;
     },
@@ -380,6 +429,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       mat.dispose();
       streak.geometry.dispose();
       streakMat.dispose();
+      uniforms.uGlyphs.value.dispose();
       target.dispose();
       postMat.dispose();
       postQuad.geometry.dispose();

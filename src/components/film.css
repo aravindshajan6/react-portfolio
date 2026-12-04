@@ -2,7 +2,8 @@
 
 .film {
   position: relative;
-  height: calc(var(--stages, 4) * 100vh);
+  /* one screen per stage, plus 0.8 for the break-apart (FALL in Film.jsx) */
+  height: calc((var(--stages, 4) + 0.8) * 100vh);
 }
 
 .film__stage {
@@ -37,6 +38,7 @@
 .film__notes {
   display: grid;
   max-width: 34rem;
+  opacity: calc(1 - var(--fall, 0) * 0.9); /* step back while the figure falls apart */
 }
 
 .film__note {

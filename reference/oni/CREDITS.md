@@ -9,9 +9,10 @@ The full-resolution originals sit next to this file but are not committed
 
 | File | Object | Used as | Original |
 |---|---|---|---|
-| `LC-14_100_168-001-2.jpg` (4000×3200) | Mask (Menpō), 17th century — [22520](https://www.metmuseum.org/art/collection/search/22520) | `src/assets/oni/mask.webp` | https://images.metmuseum.org/CRDImages/aa/original/LC-14_100_168-001-2.jpg |
-| `DP336903.jpg` (2920×3894) | Armor (Gusoku), late 18th–19th century — [26799](https://www.metmuseum.org/art/collection/search/26799) | `src/assets/oni/armour.webp` (helmet and shoulders) | https://images.metmuseum.org/CRDImages/aa/original/DP336903.jpg |
+| `LC-13_112_13-006.jpg` (4000×3200) | Mask, dated 1715 — [22161](https://www.metmuseum.org/art/collection/search/22161) | `src/assets/oni/mask.webp` | https://images.metmuseum.org/CRDImages/aa/original/LC-13_112_13-006.jpg |
+| `LC-36_25_323a_b-003-2.jpg` (2857×4000) | Full Mask (Sōmen) with Gorget and Mail Head Covering, ca. 1615–1868 — [24170](https://www.metmuseum.org/art/collection/search/24170) | `src/assets/oni/bust.webp` | https://images.metmuseum.org/CRDImages/aa/original/LC-36_25_323a_b-003-2.jpg |
 | `DT306021.jpg` | Blade and Mounting for a Sword (Katana), blade dated 1440 — [24630](https://www.metmuseum.org/art/collection/search/24630) | `src/assets/oni/katana.webp` (upper sword) | https://images.metmuseum.org/CRDImages/aa/original/DT306021.jpg |
-| `DP341210.jpg` (2768×3887) | Armor (Gusoku), 18th century — [25587](https://www.metmuseum.org/art/collection/search/25587) | spare | https://images.metmuseum.org/CRDImages/aa/original/DP341210.jpg |
-| `DT304722.jpg` (2758×2283) | Helmet (Suji-kabuto Akoda-nari), late 15th–16th century — [22158](https://www.metmuseum.org/art/collection/search/22158) | spare | https://images.metmuseum.org/CRDImages/aa/original/DT304722.jpg |
-| `DP340761.jpg` (3681×3866) | Helmet (Hoshi Kabuto), 14th century — [22468](https://www.metmuseum.org/art/collection/search/22468) | spare | https://images.metmuseum.org/CRDImages/aa/original/DP340761.jpg |
+| `LC-36_25_260-001-2.jpg` (4000×3200) | Mask, 16th century — [24143](https://www.metmuseum.org/art/collection/search/24143) | spare (fanged; black lacquer reads poorly as particles) | https://images.metmuseum.org/CRDImages/aa/original/LC-36_25_260-001-2.jpg |
+| `LC-14_100_168-001-2.jpg` (4000×3200) | Mask (Menpō), 17th century — [22520](https://www.metmuseum.org/art/collection/search/22520) | spare | https://images.metmuseum.org/CRDImages/aa/original/LC-14_100_168-001-2.jpg |
+| `DP336903.jpg` (2920×3894) | Armor (Gusoku), late 18th–19th century — [26799](https://www.metmuseum.org/art/collection/search/26799) | spare | https://images.metmuseum.org/CRDImages/aa/original/DP336903.jpg |
+| `DP341210.jpg`, `DT304722.jpg`, `DP340761.jpg` | A second armour and two helmets | spare | same URL pattern |
