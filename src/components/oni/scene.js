@@ -88,6 +88,77 @@ const FRAG = /* glsl */ `
   }
 `;
 
+/* ── glitch pass: the whole scene is drawn to a texture, then torn ──
+   Monochrome silver, magenta/green channel split, rows that slip sideways,
+   smeared bands and blocky corruption low in the frame. `uAmt` drives how
+   violent it is: a low idle, bursts, and spikes on morphs and strikes. */
+const POST_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+const POST_FRAG = /* glsl */ `
+  uniform sampler2D tMap;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uAmt;
+  uniform float uMono;
+  uniform float uInk;
+  varying vec2 vUv;
+
+  float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+  float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float lum(vec3 c) { return dot(c, vec3(0.45, 0.45, 0.2)); }
+
+  void main() {
+    vec2 uv = vUv;
+    float tick = floor(uTime * 14.0);
+
+    // thick slabs slip sideways
+    float row = floor(uv.y * 46.0);
+    float torn = step(0.96 - 0.3 * uAmt, h(row * 1.7 + tick));
+    float shift = (h(row + tick * 3.1) - 0.5) * 0.18 * uAmt * torn;
+    // hairline tears
+    float row2 = floor(uv.y * 260.0);
+    float torn2 = step(0.985 - 0.06 * uAmt, h(row2 + tick * 1.3));
+    shift += (h(row2 * 2.0 + tick) - 0.5) * 0.32 * uAmt * torn2;
+    uv.x += shift;
+
+    // some bands smear into horizontal streaks
+    float smear = step(0.94 - 0.14 * uAmt, h(row * 5.3 + floor(uTime * 6.0))) * step(0.02, uAmt);
+    uv.x = mix(uv.x, floor(uv.x * 34.0) / 34.0, smear * 0.9);
+
+    // blocky corruption, mostly in the lower half
+    vec2 blk = floor(uv * vec2(30.0, 20.0));
+    float bad = step(0.93 - 0.3 * uAmt, h2(blk + tick)) * smoothstep(0.62, 0.3, uv.y) * step(0.02, uAmt);
+    uv += bad * (vec2(h2(blk + 1.0), h2(blk + 2.0)) - 0.5) * 0.09;
+
+    // magenta / green split
+    float ca = 0.0028 + 0.007 * uAmt + abs(shift) * 0.16; // keep the body white, colour only at the fringes
+    vec4 mag = texture2D(tMap, uv + vec2(ca, 0.0));
+    vec4 grn = texture2D(tMap, uv - vec2(ca, 0.0));
+    float lm = lum(mag.rgb);
+    float lg = lum(grn.rgb);
+    float gain = mix(1.75, 1.0, uInk);
+    vec3 mono = vec3(lm, lg, lm) * gain;
+    vec3 col = mix(vec3(mag.r, grn.g, mag.b), mono, uMono);
+    float a = max(mag.a, grn.a);
+
+    // corrupted blocks pick up a green or magenta cast
+    vec3 tint = h2(blk + 7.0) > 0.5 ? vec3(0.45, 1.5, 0.6) : vec3(1.45, 0.5, 1.4);
+    col = mix(col, col * tint, bad * 0.8);
+
+    // scanlines + grain, only where there is something to show
+    col *= 0.86 + 0.14 * sin(vUv.y * uRes.y * 1.7);
+    col += (h2(vUv * uRes + uTime) - 0.5) * 0.08 * a;
+
+    gl_FragColor = vec4(col, a);
+  }
+`;
+
 export function createOniScene(canvas, { mobile = false, reduce = false, light = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -140,7 +211,32 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   group.add(points, streak);
   scene.add(group);
 
+  // offscreen target + fullscreen glitch quad
+  const target = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false });
+  const postUniforms = {
+    tMap: { value: target.texture },
+    uRes: { value: new THREE.Vector2(1, 1) },
+    uTime: uniforms.uTime,
+    uAmt: { value: 0 },
+    uMono: { value: 0.92 },
+    uInk: { value: 0 },
+  };
+  const postMat = new THREE.ShaderMaterial({
+    uniforms: postUniforms,
+    vertexShader: POST_VERT,
+    fragmentShader: POST_FRAG,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+  postQuad.frustumCulled = false;
+  const postScene = new THREE.Scene();
+  postScene.add(postQuad);
+  const postCam = new THREE.Camera();
+
   const setLight = (isLight) => {
+    postUniforms.uInk.value = isLight ? 1 : 0;
     uniforms.uInk.value = isLight ? 1 : 0;
     uniforms.uAlpha.value = 0.92;
     streakMat.color.set(isLight ? 0x1a1a22 : 0xffffff);
@@ -155,6 +251,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     width = canvas.clientWidth || 1;
     height = canvas.clientHeight || 1;
     renderer.setSize(width, height, false);
+    target.setSize(renderer.domElement.width, renderer.domElement.height);
+    postUniforms.uRes.value.set(renderer.domElement.width, renderer.domElement.height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     const narrow = width < 900;
@@ -235,7 +333,23 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       streakMat.opacity = 0;
     }
 
+    // glitch amount: quiet idle, a burst every few seconds, spikes while the
+    // shape is re-forming and when it is struck
+    let amt = 0;
+    if (!reduce) {
+      const time = uniforms.uTime.value;
+      const cycle = (time * 0.23) % 1;
+      const burst = cycle > 0.9 ? Math.sin(((cycle - 0.9) / 0.1) * Math.PI) : 0;
+      const morph = Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4);
+      amt = Math.min(1, 0.1 + burst * 0.55 + morph * 0.7 + state.slashT * 0.9);
+    }
+    postUniforms.uAmt.value = amt;
+
+    renderer.setRenderTarget(target);
+    renderer.clear();
     renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
     if (running) raf = requestAnimationFrame(tick);
   };
 
@@ -265,6 +379,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       mat.dispose();
       streak.geometry.dispose();
       streakMat.dispose();
+      target.dispose();
+      postMat.dispose();
+      postQuad.geometry.dispose();
       renderer.dispose();
     },
   };
