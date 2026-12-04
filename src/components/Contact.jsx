@@ -95,10 +95,6 @@ export default function Contact() {
                   {profile.email}
                 </a>
               </div>
-              <div className="contact__row reveal" style={{ '--reveal-delay': '0.16s' }}>
-                <span className="contact__label">Location</span>
-                <span className="contact__link contact__link--static">{profile.location}</span>
-              </div>
             </div>
             <div className="contact__socials reveal" style={{ '--reveal-delay': '0.3s' }}>
               {socials.map((s) => (

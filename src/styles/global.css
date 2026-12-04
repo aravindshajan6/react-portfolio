@@ -12,25 +12,24 @@
 
 /* ── tokens ──────────────────────────────────────────────── */
 :root {
-  /* dark theme (default) */
-  --bg: #07090d;
-  --bg-elev: #0c1217;
-  --bg-elev-2: #121b22;
-  --border: #1c2a33;
-  --text: #e4eff2;
-  --text-dim: #7e9199;
-  /* cold cyan: the glow of the eyes in the hero */
-  --accent: #4fd8ec;
-  --accent-contrast: #04141a;
-  --accent-soft: rgba(79, 216, 236, 0.12);
-  --accent-glow: rgba(79, 216, 236, 0.12);
-  --accent-glow-strong: rgba(79, 216, 236, 0.3);
-  --trace: rgba(79, 216, 236, 0.045); /* faint circuit lines behind the page */
-  --accent-2-glow: rgba(255, 140, 66, 0.25);
-  /* amber — the terminal prompt and the hero screen */
-  --accent-2: #ff8c42;
-  --scene-fog: #07090d;
-  --scene-accent: #4fd8ec;
+  /* dark theme (default): black and white, like the hero film */
+  --bg: #08090a;
+  --bg-elev: #101213;
+  --bg-elev-2: #181b1c;
+  --border: #26292b;
+  --text: #eef1f2;
+  --text-dim: #8b9397;
+  --accent: #eef1f2;
+  --accent-contrast: #08090a;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-glow: rgba(255, 255, 255, 0.1);
+  --accent-glow-strong: rgba(255, 255, 255, 0.28);
+  --trace: rgba(255, 255, 255, 0.035); /* faint circuit lines behind the page */
+  --accent-2-glow: rgba(255, 255, 255, 0.16);
+  /* a mid grey for secondary marks: the terminal prompt, index numbers */
+  --accent-2: #9aa2a6;
+  --scene-fog: #08090a;
+  --scene-accent: #eef1f2;
 
   /* type — a text face for reading, mono only where it is actually code */
   --font-display: 'IBM Plex Sans', system-ui, sans-serif;
@@ -54,22 +53,22 @@
 }
 
 [data-theme='light'] {
-  --bg: #eef2f2;
+  --bg: #f1f1ef;
   --bg-elev: #ffffff;
-  --bg-elev-2: #e2e9ea;
-  --border: #cfdadc;
-  --text: #0c1518;
-  --text-dim: #52656b;
-  --accent: #0b7d90;
-  --accent-contrast: #f2f8f9;
-  --accent-soft: rgba(11, 125, 144, 0.1);
-  --accent-glow: rgba(11, 125, 144, 0.1);
-  --accent-glow-strong: rgba(11, 125, 144, 0.24);
-  --trace: rgba(11, 125, 144, 0.06);
-  --accent-2-glow: rgba(217, 102, 15, 0.22);
-  --accent-2: #d9660f;
-  --scene-fog: #eef2f2;
-  --scene-accent: #0b7d90;
+  --bg-elev-2: #e4e5e3;
+  --border: #d0d2d0;
+  --text: #0b0c0d;
+  --text-dim: #5b6063;
+  --accent: #0b0c0d;
+  --accent-contrast: #f5f5f3;
+  --accent-soft: rgba(0, 0, 0, 0.07);
+  --accent-glow: rgba(0, 0, 0, 0.08);
+  --accent-glow-strong: rgba(0, 0, 0, 0.2);
+  --trace: rgba(0, 0, 0, 0.05);
+  --accent-2-glow: rgba(0, 0, 0, 0.15);
+  --accent-2: #5b6063;
+  --scene-fog: #f1f1ef;
+  --scene-accent: #0b0c0d;
   color-scheme: light;
 }
 

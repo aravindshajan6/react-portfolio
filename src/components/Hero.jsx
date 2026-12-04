@@ -58,7 +58,7 @@ const Hero = () => {
         </h1>
 
         <p className="hero__role">
-          {profile.role}, {profile.location}
+          {profile.role}
         </p>
 
         <p className="hero__desc">{profile.tagline}</p>

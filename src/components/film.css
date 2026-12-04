@@ -2,6 +2,7 @@
 
 .film {
   position: relative;
+  z-index: 2; /* its falling characters land on the section below */
   /* one screen per stage, plus 0.8 for the break-apart (FALL in Film.jsx) */
   height: calc((var(--stages, 4) + 0.8) * 100vh);
 }
@@ -27,11 +28,16 @@
   mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.35) 38%, #000 62%);
 }
 
+/* fixed to the screen, not to the stage: when the film scrolls away the scene
+   moves up inside it (setLift in scene.js) and the characters keep falling */
 .film__canvas {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
   opacity: 0;
   transition: opacity 1.2s ease;
 }
@@ -221,39 +227,23 @@
   }
 }
 
-/* The film is a dark stage even in the light theme: the artwork is painted
-   for black and turns to ink blots on a pale page. Same values as the dark
-   tokens in global.css. */
+/* The film is a dark stage even in the light theme: the footage is made for
+   black. Same values as the dark tokens in global.css. */
 [data-theme='light'] .film {
-  --bg: #07090d;
-  --bg-elev: #0c1217;
-  --bg-elev-2: #121b22;
-  --border: #1c2a33;
-  --text: #e4eff2;
-  --text-dim: #7e9199;
-  --accent: #4fd8ec;
-  --accent-contrast: #04141a;
-  --accent-soft: rgba(79, 216, 236, 0.12);
-  --accent-glow: rgba(79, 216, 236, 0.12);
-  --accent-glow-strong: rgba(79, 216, 236, 0.3);
-  --accent-2: #ff8c42;
-  background: var(--bg);
-  color: var(--text);
-}
-
-/* The film itself is black and white, in both themes: its labels, buttons
-   and rail drop the cyan and amber the rest of the page uses. */
-.film,
-[data-theme='light'] .film {
+  --bg: #08090a;
+  --bg-elev: #101213;
+  --bg-elev-2: #181b1c;
+  --border: #26292b;
+  --text: #eef1f2;
+  --text-dim: #8b9397;
   --accent: #eef1f2;
-  --accent-contrast: #07090d;
+  --accent-contrast: #08090a;
   --accent-soft: rgba(255, 255, 255, 0.08);
   --accent-glow: rgba(255, 255, 255, 0.1);
   --accent-glow-strong: rgba(255, 255, 255, 0.28);
   --accent-2: #9aa2a6;
-  --text: #eef1f2;
-  --text-dim: #8b9397;
-  --border: #262b2e;
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* ── the copy stands off the footage ──────────────────────────

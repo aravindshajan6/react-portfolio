@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import './footer.css';
 
 const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Kolkata',
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
@@ -29,8 +28,8 @@ export default function Footer() {
       <div className="container footer__row">
         <p className="footer__copy">&copy; {new Date().getFullYear()} Aravind Shajan</p>
 
-        <p className="footer__time" aria-label="Current local time in Kerala, India">
-          <span className="footer__clock">{time}</span> in Kerala
+        <p className="footer__time" aria-label="Your local time">
+          <span className="footer__clock">{time}</span> your time
         </p>
 
         <button type="button" className="footer__top" onClick={backToTop}>

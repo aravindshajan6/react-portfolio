@@ -53,6 +53,7 @@ export default function Film() {
       const fall = reduce || span <= 0 ? 0 : clamp((y - span) / ((FALL + 0.9) * vh), 0, 1);
       scene?.setStage(s);
       scene?.setFall(fall);
+      scene?.setLift(reduce ? 0 : Math.max(0, y - (root.offsetHeight - vh)) / vh);
       // the footage runs from the first shape (a quarter of the way in) to the
       // end of the stages, one frame per bit of scroll
       scene?.setScrub(reduce || span <= 0 ? 1 : (y / span - 0.25) / 0.75);
@@ -93,8 +94,10 @@ export default function Film() {
       }
     });
 
+    const pageLight = () => document.documentElement.dataset.theme === 'light';
     const themeWatch = new MutationObserver(() => {
       scene?.setLight(isLight());
+      scene?.setPageLight(pageLight());
       rain?.redraw();
     });
 
@@ -111,6 +114,7 @@ export default function Film() {
           return; // no WebGL: the copy still reads fine on its own
         }
         sceneRef.current = scene;
+        scene.setPageLight(document.documentElement.dataset.theme === 'light');
         onScroll();
         io.observe(root);
         themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

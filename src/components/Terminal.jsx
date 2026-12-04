@@ -102,7 +102,6 @@ function buildCommands({ close, clearOut, getHistory }) {
         ['Host', `${profile.firstName} ${profile.lastName} (${profile.role})`],
         ['Shell', 'zsh 5.9 (react 18 + vite)'],
         ['Uptime', `${profile.experience} of experience`],
-        ['Location', profile.location],
         ['Stack', 'Python · Playwright · FastAPI · MERN'],
         ['Status', `${profile.freelance} for freelance & full-time`],
         ['Languages', profile.languages.join(', ')],
@@ -128,7 +127,7 @@ function buildCommands({ close, clearOut, getHistory }) {
       if (f === 'about.md' || f === 'about') {
         return [
           L(`# ${profile.firstName} ${profile.lastName}`, 'accent'),
-          L(`${profile.role} from ${profile.location}. ${profile.tagline}`),
+          L(`${profile.role}. ${profile.tagline}`),
           L('Currently open to freelance work and full-time roles — mail me, I reply fast.', 'dim'),
         ];
       }
@@ -196,7 +195,6 @@ function buildCommands({ close, clearOut, getHistory }) {
       L([{ t: 'email     ', c: 'k' }, { t: profile.email, c: 'link' }], 'raw'),
       L([{ t: 'github    ', c: 'k' }, { t: profile.github, c: 'link' }], 'raw'),
       L([{ t: 'linkedin  ', c: 'k' }, { t: profile.linkedin, c: 'link' }], 'raw'),
-      L([{ t: 'location  ', c: 'k' }, { t: profile.location, c: 'v' }], 'raw'),
       L("`mail` opens your email client · `goto contact` for the form", 'dim'),
     ],
 
@@ -232,10 +230,10 @@ function buildCommands({ close, clearOut, getHistory }) {
       return [L(`→ theme: ${cur === 'light' ? 'dark' : 'light'}`, 'accent')];
     },
 
-    date: () => [L(new Date().toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata', weekday: 'short', year: 'numeric', month: 'short',
+    date: () => [L(new Date().toLocaleString(undefined, {
+      weekday: 'short', year: 'numeric', month: 'short',
       day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    }) + ' IST')],
+    }))],
 
     echo: (arg) => [L(arg.replace(/^["']|["']$/g, '').replace(/\$USER/g, 'aravind').replace(/\$STATUS/g, profile.freelance))],
 

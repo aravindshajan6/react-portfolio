@@ -19,7 +19,7 @@ export default function About() {
 
         <div className="about__bio">
           <p className="reveal">
-            I&apos;m Aravind, a full stack developer from Kerala, India. These days most of my
+            I&apos;m Aravind, a full stack developer. These days most of my
             time goes into Python and automation — browser automation with Playwright and
             Selenium, scrapers and bots, APIs with FastAPI. The rest is MERN-stack work:
             I&apos;ve built a loan platform for a bank, a live auction house, and a couple of
@@ -31,10 +31,6 @@ export default function About() {
           </p>
 
           <dl className="about__facts bracketed reveal" style={{ '--reveal-delay': '0.15s' }}>
-            <div>
-              <dt>Based in</dt>
-              <dd>{profile.location}</dd>
-            </div>
             <div>
               <dt>Experience</dt>
               <dd>{profile.experience}</dd>

@@ -88,7 +88,8 @@ const VERT = /* glsl */ `
     // hidden while the footage shows; bright on the way into it and once the
     // points start to fall
     vFade = max(max(mix(pickA(i0), pickA(i1), t), fly * uFly), smoothstep(0.0, 0.15, fd)) * twinkle * lit;
-    vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0, isGlyph);
+    // dust fades early; the characters last until they have landed
+    vFade *= mix(1.0 - smoothstep(0.0, 0.45, fd), 1.0 - smoothstep(0.82, 1.0, fd), isGlyph);
   }
 `;
 
@@ -166,6 +167,8 @@ const POST_FRAG = /* glsl */ `
   uniform float uTone;
   uniform float uScan; // scanlines and grain; off for the opening cloud
   uniform float uInk;
+  uniform float uLift;    // how far the film has scrolled off the top, in screen heights
+  uniform float uPageInk; // 1 when the page under the film is light
   varying vec2 vUv;
 
   float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
@@ -219,6 +222,10 @@ const POST_FRAG = /* glsl */ `
     // scanlines + grain, only where there is something to show
     col *= 1.0 - uScan * (0.04 - 0.04 * sin(vUv.y * uRes.y * 1.7));
     col += (h2(vUv * uRes + uTime) - 0.5) * 0.04 * a * uScan;
+
+    // below the film's bottom edge the points are over the next section:
+    // on a light page they turn to ink so they still show
+    col = mix(col, vec3(0.05, 0.06, 0.07) * a, step(vUv.y, uLift) * uPageInk);
 
     gl_FragColor = vec4(col, a);
   }
@@ -397,6 +404,8 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     uTone: { value: 0 }, // 0 = black and white, 1 = the teal grade
     uScan: { value: 0 },
     uInk: { value: 0 },
+    uLift: { value: 0 },
+    uPageInk: { value: 0 },
   };
   const postMat = new THREE.ShaderMaterial({
     uniforms: postUniforms,
@@ -442,7 +451,7 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
   resize();
 
-  const state = { scrub: 0, fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
+  const state = { lift: 0, lifted: -1, scrub: 0, fall: 0, target: uniforms.uStage.value, px: 0, py: 0, hasPointer: false, slashT: 0 };
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3();
@@ -524,13 +533,19 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const morph = u.value < 1 ? Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4) : 0;
       // kept low: a faint idle, a small burst now and then, a little more on
       // the way in, on a strike and as the image breaks apart
-      amt = Math.min(1, 0.012 + burst * 0.18 + morph * 0.3 + state.slashT * 0.22 + Math.sin(uniforms.uFall.value * Math.PI) * 0.22);
+      amt = Math.min(1, 0.012 + burst * 0.18 + morph * 0.3 + state.slashT * 0.22 + Math.sin(uniforms.uFall.value * Math.PI) * 0.22 * (1 - Math.min(1, state.lift * 3)));
     }
     // the opening cloud is left clean: the glitch only arrives with the first shape
     const shaped = Math.min(1, Math.max(0, u.value * 1.6 - 0.3));
     postUniforms.uAmt.value = amt * shaped;
     postUniforms.uScan.value = shaped;
 
+    if (state.lift !== state.lifted) {
+      state.lifted = state.lift;
+      if (state.lift > 0) camera.setViewOffset(width, height, 0, state.lift * height, width, height);
+      else camera.clearViewOffset();
+      postUniforms.uLift.value = state.lift;
+    }
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(scene, camera);
@@ -572,6 +587,15 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
   };
 
   return {
+    // once the film unpins it scrolls away with the page: `value` is how far,
+    // in screen heights. The canvas itself stays put so the falling points
+    // can carry on over the next section.
+    setLift: (value) => {
+      state.lift = Math.max(0, value);
+    },
+    setPageLight: (isLight) => {
+      postUniforms.uPageInk.value = isLight ? 1 : 0;
+    },
     // 0 → 1: where the footage's playhead should be
     setScrub: (value) => {
       state.scrub = Math.min(1, Math.max(0, value));
@@ -596,6 +620,9 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     stop: () => {
       running = false;
       cancelAnimationFrame(raf);
+      // the canvas is fixed to the screen: leave nothing on it
+      renderer.setRenderTarget(null);
+      renderer.clear();
     },
     dispose: () => {
       running = false;

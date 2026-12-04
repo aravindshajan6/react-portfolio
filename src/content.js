@@ -26,7 +26,6 @@ export const profile = {
   role: 'Full Stack Developer',
   tagline:
     'I build automation with Python and web apps with MERN stack — Playwright, FastAPI, React, Node.',
-  location: 'Kerala, India',
   email: 'aravindshajan6@gmail.com',
   freelance: 'Available',
   experience: '3+ years',
@@ -48,8 +47,8 @@ export const film = [
     id: 'noise',
     label: 'Noise',
     title: 'It starts as noise.',
-    body: "I'm Aravind Shajan, a full stack developer from Kerala, India. Every project begins as scattered signals; my job is turning them into something people use.",
-    tags: ['Kerala, India', 'Open to freelance and full-time'],
+    body: "I'm Aravind Shajan, a full stack developer. Every project begins as scattered signals; my job is turning them into something people use.",
+    tags: ['Full stack developer', 'Open to freelance and full-time'],
   },
   {
     id: 'move',
