@@ -62,15 +62,17 @@
   grid-area: 1 / 1;
   align-self: center;
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.45s ease, transform 0.6s var(--ease-out-expo);
+  transform: translateY(22px);
+  filter: blur(8px);
+  transition: opacity 0.5s ease, transform 0.9s var(--ease-out-expo), filter 0.5s ease, visibility 0s 0.5s;
   visibility: hidden;
 }
 .film__note.is-on {
   opacity: 1;
   transform: none;
+  filter: none;
   visibility: visible;
-  transition-delay: 0.15s;
+  transition: opacity 0.7s ease 0.2s, transform 1s var(--ease-out-expo) 0.2s, filter 0.7s ease 0.2s, visibility 0s;
 }
 .film__note.is-on a {
   pointer-events: auto;
@@ -258,7 +260,7 @@
   position: relative;
   transform-style: preserve-3d;
   transform: rotateY(calc(var(--tilt-x, 0) * 16deg)) rotateX(calc(var(--tilt-y, 0) * -11deg));
-  transition: transform 0.35s ease-out;
+  will-change: transform; /* eased per frame in Film.jsx */
 }
 .film__notes::before {
   content: '';

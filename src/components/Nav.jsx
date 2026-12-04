@@ -88,8 +88,14 @@ const Nav = () => {
           : themeRef.current === 'dark'
             ? 'light'
             : 'dark';
-      applyTheme(next);
-      setTheme(next);
+      const swap = () => {
+        applyTheme(next);
+        setTheme(next);
+      };
+      // cross-fade the whole page between themes where the browser can
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !calm) document.startViewTransition(swap);
+      else swap();
     };
     window.addEventListener(EVENTS.themeToggle, onToggle);
     return () => window.removeEventListener(EVENTS.themeToggle, onToggle);

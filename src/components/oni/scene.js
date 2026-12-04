@@ -125,17 +125,22 @@ const PLATE_VERT = /* glsl */ `
 `;
 
 const PLATE_FRAG = /* glsl */ `
-  uniform sampler2D map;
+  uniform sampler2D mapA; // two neighbouring frames of the footage,
+  uniform sampler2D mapB; // cross-faded by uMix so slow scrolling stays fluid
+  uniform float uMix;
   uniform float uOpacity;
   uniform float uGain;
   varying vec2 vUv;
-  void main() {
-    vec3 c = texture2D(map, vUv).rgb;
-    // a light sharpen: push each pixel away from the average of its neighbours
+  // a frame with a light sharpen: each pixel pushed away from its neighbours
+  vec3 frame(sampler2D t) {
     vec2 px = vec2(1.0 / 1280.0, 1.0 / 720.0);
-    vec3 around = (texture2D(map, vUv + vec2(px.x, 0.0)).rgb + texture2D(map, vUv - vec2(px.x, 0.0)).rgb
-      + texture2D(map, vUv + vec2(0.0, px.y)).rgb + texture2D(map, vUv - vec2(0.0, px.y)).rgb) * 0.25;
-    c = max(c + (c - around) * 0.6, 0.0);
+    vec3 c = texture2D(t, vUv).rgb;
+    vec3 around = (texture2D(t, vUv + vec2(px.x, 0.0)).rgb + texture2D(t, vUv - vec2(px.x, 0.0)).rgb
+      + texture2D(t, vUv + vec2(0.0, px.y)).rgb + texture2D(t, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+    return max(c + (c - around) * 0.6, 0.0);
+  }
+  void main() {
+    vec3 c = mix(frame(mapA), frame(mapB), uMix);
     // fades out on the left, under the copy, and softly at the other edges
     // (keep in step with plateFade in shapes.js)
     float top = 1.0 - vUv.y;
@@ -247,8 +252,9 @@ function glyphAtlas() {
     ctx.fillText(ch, (i % 8) * cell + cell / 2, Math.floor(i / 8) * cell + cell / 2 + 2);
   });
   const tex = new THREE.CanvasTexture(c);
-  tex.minFilter = THREE.LinearFilter;
-  tex.generateMipmaps = false;
+  // drawn much smaller than a cell: mipmaps keep the strokes clean
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
   return tex;
 }
 
@@ -311,14 +317,17 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
 
   /* the footage: one plate over the points, from the first shape to the
      break-apart. It never plays on its own: the scroll position is its
-     playhead (setScrub). It starts on a still frame and switches to the clip
-     once that can be seeked. */
+     playhead (setScrub). The clip is opened twice, one copy holding the even
+     frames and one the odd, and the plate cross-fades between the two, so the
+     picture glides between frames instead of stepping at the clip's 24 a
+     second. Until the clip can be seeked the plate shows a still frame. */
+  const FPS = 24;
   let plate = null;
-  let film = null; // { el, tex, still, time }
+  let film = null;
   if (photos?.film) {
     const still = new THREE.TextureLoader().load(reduce ? photos.film.last : photos.film.first);
     const m = new THREE.ShaderMaterial({
-      uniforms: { map: { value: still }, uOpacity: { value: 0 }, uGain: { value: 1.0 } },
+      uniforms: { mapA: { value: still }, mapB: { value: still }, uMix: { value: 0 }, uOpacity: { value: 0 }, uGain: { value: 1.0 } },
       vertexShader: PLATE_VERT,
       fragmentShader: PLATE_FRAG,
       transparent: true,
@@ -330,26 +339,34 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     plate.position.x = PLATE_SHIFT;
     plate.visible = false;
     group.add(plate);
-    film = { el: null, tex: null, still, time: 0 };
+    // per copy: the element, its texture, the frame on show and the frame asked for
+    film = { still, pos: 0, copies: [] };
 
     if (!reduce) {
-      const el = document.createElement('video');
-      el.muted = true;
-      el.playsInline = true;
-      el.preload = 'auto';
-      // full 720p on larger screens, a lighter 480p file on phones
-      el.src = mobile ? photos.film.video : photos.film.videoHd;
-      el.addEventListener(
-        'loadeddata',
-        () => {
-          film.tex = new THREE.VideoTexture(el);
-          m.uniforms.map.value = film.tex;
-        },
-        { once: true }
-      );
-      // some phones only fetch frames after a play() call
-      el.play().then(() => el.pause()).catch(() => {});
-      film.el = el;
+      ['mapA', 'mapB'].forEach((slot) => {
+        const el = document.createElement('video');
+        el.muted = true;
+        el.playsInline = true;
+        el.preload = 'auto';
+        // full 720p on larger screens, a lighter 480p file on phones
+        el.src = mobile ? photos.film.video : photos.film.videoHd;
+        const copy = { el, tex: null, shown: -1, asked: -1 };
+        el.addEventListener(
+          'loadeddata',
+          () => {
+            copy.tex = new THREE.VideoTexture(el);
+            m.uniforms[slot].value = copy.tex;
+            copy.shown = Math.max(0, Math.round(el.currentTime * FPS - 0.5));
+          },
+          { once: true }
+        );
+        el.addEventListener('seeked', () => {
+          copy.shown = Math.max(0, Math.round(el.currentTime * FPS - 0.5));
+        });
+        // some phones only fetch frames after a play() call
+        el.play().then(() => el.pause()).catch(() => {});
+        film.copies.push(copy);
+      });
     }
   }
   scene.add(group);
@@ -489,10 +506,32 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
 
   let raf = 0;
   let running = false;
+  // skip: measuring windows to ignore (start-up, and just after a change)
+  const pace = { sum: 0, n: 0, skip: 2, ratio: renderer.getPixelRatio() };
   const clock = new THREE.Clock();
   const tick = () => {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const raw = clock.getDelta();
+    const dt = Math.min(raw, 0.05);
     uniforms.uTime.value += dt;
+
+    // hold the frame rate: if frames run long for a while, draw at a lower
+    // resolution (never back up, so it cannot flip-flop)
+    if (raw < 0.25) {
+      pace.sum += raw;
+      pace.n += 1;
+      if (pace.n >= 45) {
+        const avg = pace.sum / pace.n;
+        pace.sum = 0;
+        pace.n = 0;
+        if (pace.skip > 0) pace.skip -= 1;
+        else if (avg > 0.023 && pace.ratio > 0.7) {
+          pace.ratio = Math.max(0.7, pace.ratio * 0.8);
+          renderer.setPixelRatio(pace.ratio);
+          resize();
+          pace.skip = 1;
+        }
+      }
+    }
 
     // ease toward the stage the scroll position asks for
     const u = uniforms.uStage;
@@ -533,12 +572,13 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
       const morph = u.value < 1 ? Math.min(1, Math.abs(u.value - Math.round(u.value)) * 2.4) : 0;
       // kept low: a faint idle, a small burst now and then, a little more on
       // the way in, on a strike and as the image breaks apart
-      amt = Math.min(1, 0.012 + burst * 0.18 + morph * 0.3 + state.slashT * 0.22 + Math.sin(uniforms.uFall.value * Math.PI) * 0.22 * (1 - Math.min(1, state.lift * 3)));
+      amt = Math.min(1, 0.012 + burst * 0.18 + morph * 0.3 + state.slashT * 0.22 + Math.sin(uniforms.uFall.value * Math.PI) * 0.05 * (1 - Math.min(1, state.lift * 4)));
     }
     // the opening cloud is left clean: the glitch only arrives with the first shape
     const shaped = Math.min(1, Math.max(0, u.value * 1.6 - 0.3));
-    postUniforms.uAmt.value = amt * shaped;
-    postUniforms.uScan.value = shaped;
+    // and it dies away as the image breaks up, so the falling characters stay crisp
+    postUniforms.uAmt.value = amt * shaped * (1 - Math.min(1, uniforms.uFall.value * 2.5) * 0.85);
+    postUniforms.uScan.value = shaped * (1 - Math.min(1, state.lift * 3));
 
     if (state.lift !== state.lifted) {
       state.lifted = state.lift;
@@ -555,17 +595,34 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     if (plate) {
       // on from the first shape until the points start to fall
       const on = Math.min(1, Math.max(0, (u.value - 0.72) / 0.28));
-      const o = on * on * (1 - Math.min(1, uniforms.uFall.value * 3.5));
+      const off = Math.min(1, uniforms.uFall.value / 0.32);
+      const o = on * on * (1 - off * off * (3 - 2 * off));
       plate.material.uniforms.uOpacity.value = o;
       plate.visible = o > 0.003;
       uniforms.uFly.value = u.value < 1 ? 1 : 0; // points only fly on the way in
 
-      // ease the playhead toward where the scroll asks for it
-      const { el } = film;
-      if (el && el.duration) {
-        const want = state.scrub * (el.duration - 0.05);
-        film.time += (want - film.time) * Math.min(1, dt * 9);
-        if (!el.seeking && Math.abs(el.currentTime - film.time) > 0.02) el.currentTime = film.time;
+      // ease the playhead (counted in frames) toward where the scroll asks
+      // for it, keep the two frames around it on the two copies, and mix them
+      // by how far the playhead sits between the frames actually on show
+      const [a, b] = film.copies;
+      if (a && a.el.duration) {
+        const last = Math.floor(a.el.duration * FPS) - 1;
+        film.pos += (state.scrub * last - film.pos) * Math.min(1, dt * 8);
+        const lo = Math.min(last - 1, Math.max(0, Math.floor(film.pos)));
+        film.copies.forEach((copy, i) => {
+          const need = lo % 2 === i ? lo : lo + 1; // even frames on one copy, odd on the other
+          if (copy.tex && need !== copy.asked && !copy.el.seeking) {
+            copy.asked = need;
+            copy.el.currentTime = (need + 0.5) / FPS;
+          }
+        });
+        let mix = 0;
+        if (a.shown >= 0 && b.shown >= 0 && a.shown !== b.shown) {
+          mix = Math.min(1, Math.max(0, (film.pos - a.shown) / (b.shown - a.shown)));
+        } else if (a.shown < 0 && b.shown >= 0) {
+          mix = 1;
+        }
+        plate.material.uniforms.uMix.value = mix;
       }
     }
 
@@ -637,11 +694,11 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
         plate.material.dispose();
         plate.geometry.dispose();
         film.still.dispose();
-        film.tex?.dispose();
-        if (film.el) {
-          film.el.removeAttribute('src');
-          film.el.load();
-        }
+        film.copies.forEach((copy) => {
+          copy.tex?.dispose();
+          copy.el.removeAttribute('src');
+          copy.el.load();
+        });
       }
       glows.forEach((g) => g.m.dispose());
       target.dispose();

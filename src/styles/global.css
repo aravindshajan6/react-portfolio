@@ -482,3 +482,10 @@ body {
 .section a:not(.btn):hover {
   color: var(--accent);
 }
+
+/* theme switch: the page cross-fades (see Nav.jsx) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+  animation-timing-function: ease;
+}

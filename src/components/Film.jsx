@@ -67,16 +67,28 @@ export default function Film() {
     };
     // the copy leans a few degrees toward the pointer (mouse only)
     const tilts = !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    // the lean glides to the pointer a little each frame, then rests
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
+    const glide = () => {
+      tilt.x += (tilt.tx - tilt.x) * 0.09;
+      tilt.y += (tilt.ty - tilt.y) * 0.09;
+      root.style.setProperty('--tilt-x', tilt.x.toFixed(4));
+      root.style.setProperty('--tilt-y', tilt.y.toFixed(4));
+      const moving = Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.002;
+      tilt.raf = moving ? requestAnimationFrame(glide) : 0;
+    };
     const onMove = (e) => {
       scene?.setPointer(e.clientX, e.clientY);
       if (!tilts) return;
-      root.style.setProperty('--tilt-x', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-      root.style.setProperty('--tilt-y', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      tilt.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      tilt.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!tilt.raf) tilt.raf = requestAnimationFrame(glide);
     };
     const onLeave = () => {
       scene?.clearPointer();
-      root.style.setProperty('--tilt-x', 0);
-      root.style.setProperty('--tilt-y', 0);
+      tilt.tx = 0;
+      tilt.ty = 0;
+      if (tilts && !tilt.raf) tilt.raf = requestAnimationFrame(glide);
     };
     const onDown = (e) => {
       if (e.target.closest('a, button')) return;
@@ -131,6 +143,7 @@ export default function Film() {
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(tilt.raf);
       io.disconnect();
       themeWatch.disconnect();
       window.removeEventListener('scroll', onScroll);
