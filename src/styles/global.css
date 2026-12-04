@@ -22,6 +22,9 @@
   --accent: #7c6cff;
   --accent-contrast: #0a0a0f;
   --accent-soft: rgba(124, 108, 255, 0.14);
+  --accent-glow: rgba(124, 108, 255, 0.14);
+  --accent-glow-strong: rgba(124, 108, 255, 0.3);
+  --accent-2-glow: rgba(255, 140, 66, 0.25);
   /* amber — the terminal prompt and the hero screen */
   --accent-2: #ff8c42;
   --scene-fog: #0a0a0f;
@@ -58,6 +61,9 @@
   --accent: #5a4bdb;
   --accent-contrast: #f4f1ec;
   --accent-soft: rgba(90, 75, 219, 0.12);
+  --accent-glow: rgba(90, 75, 219, 0.12);
+  --accent-glow-strong: rgba(90, 75, 219, 0.24);
+  --accent-2-glow: rgba(217, 102, 15, 0.22);
   --accent-2: #d9660f;
   --scene-fog: #f4f1ec;
   --scene-accent: #9488ff;
@@ -247,4 +253,110 @@ h1, h2, h3, h4 {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   Work + Journey keep the original terminal look: mono type,
+   command-line section labels, outlined headings, window chrome.
+   ════════════════════════════════════════════════════════════ */
+.work,
+.journey {
+  --font-display: var(--font-mono);
+  --font-body: var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.work h2, .work h3,
+.journey h2, .journey h3 {
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.section__index {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+.section__index .prompt {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+.section__index::after {
+  content: '';
+  height: 1px;
+  width: clamp(3rem, 8vw, 7rem);
+  background: var(--border);
+}
+
+.work .section__title,
+.journey .section__title {
+  font-size: clamp(2.2rem, 7vw, 5rem);
+  text-transform: uppercase;
+  margin-bottom: clamp(2rem, 6vh, 4rem);
+}
+.section__title .stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--text);
+}
+
+.journey .mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* spotlight card */
+.spot-card {
+  --x: 50%;
+  --y: 50%;
+  position: relative;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.4s ease, transform 0.4s var(--ease-out-expo);
+}
+.spot-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px circle at var(--x) var(--y), var(--accent-glow), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.spot-card:hover::before {
+  opacity: 1;
+}
+.spot-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* terminal window chrome (title bar + traffic lights) */
+.term-chrome {
+  position: relative;
+}
+.term-chrome::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background:
+    radial-gradient(circle 5px at 18px 14px, #ff5f57 97%, transparent),
+    radial-gradient(circle 5px at 38px 14px, #febc2e 97%, transparent),
+    radial-gradient(circle 5px at 58px 14px, #28c840 97%, transparent),
+    var(--bg-elev-2);
+  border-bottom: 1px solid var(--border);
+  border-radius: 11px 11px 0 0;
+  pointer-events: none;
+  z-index: 3;
 }
