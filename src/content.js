@@ -67,7 +67,7 @@ export const film = [
   {
     id: 'reveal',
     label: 'Reveal',
-    title: 'Then show the hand.',
+    title: 'See for yourself.',
     body: 'Then it ships: real products in front of real users, from client platforms and internal tools to side projects built for the fun of it.',
     tags: ['Web apps', 'Automation', 'APIs', 'Dashboards'],
   },

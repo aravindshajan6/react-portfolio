@@ -5,8 +5,8 @@
 `src/assets/cypher/chitandart-cypher.jpg`: illustration by chitandart, used
 with the artist's permission (confirmed by the site owner, 2026-12-04).
 
-`src/assets/cypher/gemini_generated_video_2629e455.mp4` (in use since
-2026-12-04; `…bf7d2363.mp4` is the earlier take): a 10 s animation of
+`src/assets/cypher/gemini_generated_video_dc569bb4.mp4` (in use since
+2026-12-04; `…bf7d2363.mp4` and `…2629e455.mp4` are earlier takes): a 10 s animation of
 that illustration, generated with Gemini by the site owner. The site uses
 `src/assets/oni/film-hd.mp4` (1280×720, larger screens) and
 `src/assets/oni/film.mp4` (854×480, phones): the whole clip, silent, encoded with

@@ -27,6 +27,12 @@ export default function Film() {
   const canvasRef = useRef(null);
   const rainRef = useRef(null);
   const sceneRef = useRef(null);
+  const stageRef = useRef(null);
+  const hitRef = useRef(null);
+  // the orb has struck: the button it leaves behind is on show
+  const [struck, setStruck] = useState(false);
+  // no scene (no WebGL, reduced motion): the button sits in the copy instead
+  const [plain, setPlain] = useState(true);
   const [stage, setStage] = useState(0);
   const [ready, setReady] = useState(false);
 
@@ -95,14 +101,41 @@ export default function Film() {
       scene?.slash(e.clientX, e.clientY);
     };
 
+    /* The "See the work" button appears where the thrown orb strikes the
+       frame. Each frame, ask the scene where that point is on screen and
+       whether the footage has reached the strike. */
+    let follow = 0;
+    let wasStruck = false;
+    const track = () => {
+      follow = requestAnimationFrame(track);
+      const h = scene?.hit();
+      const el = hitRef.current;
+      const stage = stageRef.current;
+      if (!h || !el || !stage) return;
+      const box = stage.getBoundingClientRect();
+      const half = el.offsetWidth / 2 + 16;
+      const x = clamp(h.x, half, box.width - half);
+      const y = clamp(h.y - box.top, 90, box.height - 60);
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+      const at = scene.hitTime ?? 0.79;
+      const now = wasStruck ? h.playhead > at - 0.05 : h.playhead >= at;
+      if (now !== wasStruck) {
+        wasStruck = now;
+        setStruck(now);
+      }
+    };
+
     // only render while the film is on screen
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         scene?.start();
         rain?.start();
+        if (scene && !reduce && !follow) follow = requestAnimationFrame(track);
       } else {
         scene?.stop();
         rain?.stop();
+        cancelAnimationFrame(follow);
+        follow = 0;
       }
     });
 
@@ -126,6 +159,7 @@ export default function Film() {
           return; // no WebGL: the copy still reads fine on its own
         }
         sceneRef.current = scene;
+        setPlain(reduce || !scene.hit());
         scene.setPageLight(document.documentElement.dataset.theme === 'light');
         onScroll();
         io.observe(root);
@@ -143,6 +177,7 @@ export default function Film() {
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(follow);
       cancelAnimationFrame(tilt.raf);
       io.disconnect();
       themeWatch.disconnect();
@@ -166,7 +201,7 @@ export default function Film() {
 
   return (
     <section className="film" id="home" ref={rootRef} style={{ '--stages': film.length }}>
-      <div className="film__stage">
+      <div className="film__stage" ref={stageRef}>
         <canvas className="film__rain" ref={rainRef} aria-hidden="true" />
         <canvas className={`film__canvas${ready ? ' is-ready' : ''}`} ref={canvasRef} aria-hidden="true" />
 
@@ -189,8 +224,8 @@ export default function Film() {
                 <p className="film__body">{note.body}</p>
                 <p className="film__tags">{note.tags.join(' · ')}</p>
                 {i === LAST && (
-                  <div className="film__cta">
-                    <a
+                  <div className={`film__cta${plain || struck ? ' is-on' : ''}`}>
+                    {plain && <a
                       href="#work"
                       className="btn"
                       tabIndex={i === stage ? 0 : -1}
@@ -200,7 +235,7 @@ export default function Film() {
                       }}
                     >
                       See the work
-                    </a>
+                    </a>}
                     <a
                       href={profile.github}
                       target="_blank"
@@ -216,6 +251,25 @@ export default function Film() {
             ))}
           </div>
         </div>
+
+        {!plain && (
+          <div className={`film__hit${struck ? ' is-hit' : ''}`} ref={hitRef}>
+            <span className="film__hit-ring" aria-hidden="true" />
+            <a
+              href="#work"
+              className="btn film__hit-btn"
+              data-text="See the work"
+              tabIndex={struck ? 0 : -1}
+              aria-hidden={!struck}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('work');
+              }}
+            >
+              See the work
+            </a>
+          </div>
+        )}
 
         <nav className="film__rail" aria-label="Film stages">
           {film.map((note, i) => (

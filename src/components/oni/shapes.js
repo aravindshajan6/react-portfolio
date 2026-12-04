@@ -92,7 +92,19 @@ export async function loadPhotos() {
     samplePhoto(firstFrame, { width: 520, detail: 2, gamma: 0.7 }),
     samplePhoto(lastFrame, { width: 520, detail: 2, gamma: 0.7 }),
   ]);
-  return { first, last, film: { video: filmVideo, videoHd: filmVideoHd, first: firstFrame, last: lastFrame } };
+  return {
+    first,
+    last,
+    film: {
+      video: filmVideo,
+      videoHd: filmVideoHd,
+      first: firstFrame,
+      last: lastFrame,
+      // where the thrown orb strikes the frame (u from the left, v from the
+      // top) and how far through the clip that happens
+      hit: { u: 0.215, v: 0.7, at: 0.79 },
+    },
+  };
 }
 
 /* ── oni mask ─────────────────────────────────────────────── */

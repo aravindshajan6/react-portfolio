@@ -643,7 +643,24 @@ export function createOniScene(canvas, { mobile = false, reduce = false, light =
     if (running) raf = requestAnimationFrame(tick);
   };
 
+  const hitAt = new THREE.Vector3();
   return {
+    hitTime: photos?.film?.hit?.at,
+    /* Where the orb strikes, in canvas pixels, and how far through the clip
+       the playhead is (0 → 1). Null when there is no footage. */
+    hit: () => {
+      if (!plate || !photos.film.hit) return null;
+      const { u: hu, v: hv } = photos.film.hit;
+      hitAt.set((hu - 0.5) * PLATE_WIDTH, (0.5 - hv) * ((PLATE_WIDTH * 9) / 16), 0);
+      plate.localToWorld(hitAt).project(camera);
+      const [a] = film.copies;
+      const last = a && a.el.duration ? Math.floor(a.el.duration * FPS) - 1 : 0;
+      return {
+        x: (hitAt.x * 0.5 + 0.5) * width,
+        y: (-hitAt.y * 0.5 + 0.5) * height,
+        playhead: last ? film.pos / last : state.scrub,
+      };
+    },
     // once the film unpins it scrolls away with the page: `value` is how far,
     // in screen heights. The canvas itself stays put so the falling points
     // can carry on over the next section.
